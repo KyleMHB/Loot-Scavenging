@@ -85,6 +85,12 @@ Not covered: clicking in the settings page and bill tabs (the ui batch only draw
 
 ## Result recording
 
+### 2026-12-01 - Full tier and release check for 0.7.1
+
+- Version/environment: RimWorld 1.7, seed 1, English, `main` at `242287a` plus the 0.7.1 version bump (mod DLL unchanged). `deploy.ps1` built 1.7 and 1.6 clean, translations passed, `status` 0 untranslated and 0 outdated for both languages.
+- Runs: default run-all `20261201-184827-run-all-s1-46ced024` 103 pass, 3 skip (ammunition, Hospitality, techprints: environment); dlcs run-all `20261201-184901-run-all-s1-8ce5705d` 104 pass, 2 skip (ammunition, Hospitality); progression `20261201-184948-lootscavenging-progression-s1-7c95764e` 6/6; removal check logged only the missing scrap defs, class and recycle recipe and what follows from them; perf `20261201-185032-perf-s1-57d2e281` pass, 0 ms/tick; `release-check` passed with the usual no-`perf.*`-cases warning.
+- Status: Ready for the Workshop upload.
+
 ### 2026-12-01 - Study fills a cost raised by Research: Inflation
 
 - Version/environment: RimWorld 1.7, seed 1, English, `main` at `f2bbcd4` (study caps at `ResearchProjectDef.Cost`, not `baseCost`). New mod set `compat-inflation`: Core plus Research: Inflation (`cruesoe.research.inflation`) at its default settings. Bench `study-finishes-project` now observes `cost` and `baseCost`.
