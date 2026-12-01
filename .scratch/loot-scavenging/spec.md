@@ -329,6 +329,7 @@ The table is drawn from the pack mods' Workshop descriptions. Their code has not
 | Research Papers (3492739424) | Finished research lives in papers that can be lost. Check how it reacts to a project completed by study, and whether losing a paper wipes partial progress. |
 | Visual Progression Framework (3834891951) | Already works out the colony's age and each faction's age for looted gear. Read the era the same way so the two mods agree. |
 | World Tech Level (3414187030) | Worlds capped at a tech level produce little out-of-reach loot, so the rules should stay quiet there with no setup. |
+| Progression: Education (3590863552) | Each colonist needs a weapon proficiency trait (low-tech, firearm, high-tech) to equip gear of that tech level; spacer gear needs high-tech. It blocks equipping and wearing for the player's pawns only, with no stat penalty, and colonists learn tiers in classes. Pawns generated holding gear get its tier, so a recruited raider can use his own charge rifle. This check runs alongside the unfamiliar mark: once the research is done, out-of-era gear still needs a trained colonist. Read 2026-12-01 from its 1.6 source. |
 | [FSF] Better Exploration Loot (3526957922) | Adds loot away from raids. Scrap modes ignore it. Original-item mode blocks its out-of-reach gear. |
 
 Pack tweaks: the tier table and default settings ship as XML that the pack can patch, with an option to lock chosen settings. The colony's era is read through one function so the pack's era system can supply the value.
