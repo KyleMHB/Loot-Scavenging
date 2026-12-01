@@ -3,7 +3,8 @@
     python tools/ls_test.py run lootscavenging-preview-story --seed 1 --record --frames 1 --quit-on-finish
     python tools/preview_story.py <run folder> [out folder]
 
-Writes story.png, aftermath.png and panels.png (1280x720) to the out folder, work/preview by default. One frame is taken from
+Writes story.png, aftermath.png, panels.png, split.png, before-after.png and before-after-sand.png (1280x720) to the out
+folder, work/preview by default. One frame is taken from
 the middle of each shot's hold; layout.json gives each shot's camera and the cells the labels point at.
 """
 from pathlib import Path
@@ -249,12 +250,78 @@ def split(layout, shots):
     return img
 
 
+DARK = (30, 22, 14, 255)
+GOLD = (255, 186, 58, 255)
+TITLE_CREAM = (252, 240, 217, 255)
+
+
+def lettering(base, text, centre, size, fill=TITLE_CREAM, stroke=7, depth=7):
+    """Block lettering: a cream face, a dark outline, and the outline pushed down-right as a solid shadow."""
+    fnt = font(True, size)
+    draw = ImageDraw.Draw(base)
+    for d in range(depth, 0, -1):
+        draw.text((centre[0] + d, centre[1] + d), text.lower(), font=fnt, anchor="mm", fill=DARK, stroke_width=stroke, stroke_fill=DARK)
+    draw.text(centre, text.lower(), font=fnt, anchor="mm", fill=fill, stroke_width=stroke, stroke_fill=DARK)
+
+
+def block_arrow(base, centre, length=150, height=104, edge=6, k=4):
+    """A flat block arrow: one gold shape with square corners inside a dark edge. Drawn at 4x and shrunk."""
+    pad = 20
+    w, h = (length + 2 * pad) * k, (height + 2 * pad) * k
+    cx, cy = w / 2, h / 2
+    half, tall = length * k / 2, height * k / 2
+    shaft = tall * 0.42
+    pts = [(cx - half, cy - shaft), (cx, cy - shaft), (cx, cy - tall), (cx + half, cy), (cx, cy + tall), (cx, cy + shaft), (cx - half, cy + shaft)]
+    face = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(face).polygon(pts, fill=255)
+    # A square kernel grows the shape without rounding its corners.
+    outline = face.filter(ImageFilter.MaxFilter(2 * edge * k + 1))
+    layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    layer.paste(Image.new("RGBA", (w, h), DARK), (0, 0), outline)
+    layer.paste(Image.new("RGBA", (w, h), GOLD), (0, 0), face)
+    layer = layer.resize((w // k, h // k), Image.LANCZOS)
+    base.alpha_composite(layer, (round(centre[0] - layer.size[0] / 2), round(centre[1] - layer.size[1] / 2)))
+
+
+def before_after(layout, shots, scene):
+    """Two halves of one scene: the pirate with his rifle and helmet, then with scrap where each lay. `scene` is "pair" (soil)
+    or "sand". Each half is cropped around the pirate at 190 px per cell, above the title."""
+    img = Image.new("RGBA", SIZE, (0, 0, 0, 255))
+    half, centre_y, cell = SIZE[0] // 2, 272, 190
+    for i, kind in enumerate(("gear", "scrap")):
+        shot = next(s for s in layout["shots"] if s["name"] == f"{scene}-{kind}")
+        scale = cell / (FRAME[1] / (2 * shot["zoom"]))
+        x0, y0 = FRAME[0] / 2 - (half / 2) / scale, FRAME[1] / 2 - centre_y / scale
+        box = [round(v) for v in (x0, y0, x0 + half / scale, y0 + SIZE[1] / scale)]
+        img.paste(shots[f"{scene}-{kind}"].crop(box).resize((half, SIZE[1]), Image.LANCZOS), (i * half, 0))
+    shade = Image.new("RGBA", SIZE, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(shade)
+    for y in range(480, SIZE[1]):
+        draw.line([(0, y), (SIZE[0], y)], fill=(18, 12, 6, int(200 * ((y - 480) / (SIZE[1] - 480)) ** 1.2)))
+    img.alpha_composite(shade)
+    # The divider fades out above the title.
+    line = Image.new("RGBA", SIZE, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(line)
+    for y in range(570):
+        a = 255 if y < 490 else int(255 * (570 - y) / 80)
+        draw.line([(half - 4, y), (half + 3, y)], fill=DARK[:3] + (a,))
+        draw.line([(half - 2, y), (half + 1, y)], fill=TITLE_CREAM[:3] + (a,))
+    img.alpha_composite(line)
+    block_arrow(img, (half, centre_y))
+    size = 130
+    while font(True, size).getlength("loot scavenging") > 1110:
+        size -= 1
+    lettering(img, "Loot Scavenging", (half, 636), size)
+    return img
+
+
 def main(run, out):
     layout = json.loads((run / "layout.json").read_text())
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         shots = frames(run, layout, Path(tmp))
-        for name, img in (("story", story(layout, shots)), ("aftermath", aftermath(shots)), ("panels", panels(layout, shots)), ("split", split(layout, shots))):
+        for name, img in (("story", story(layout, shots)), ("aftermath", aftermath(shots)), ("panels", panels(layout, shots)), ("split", split(layout, shots)),
+                          ("before-after", before_after(layout, shots, "pair")), ("before-after-sand", before_after(layout, shots, "sand"))):
             path = out / f"{name}.png"
             img.convert("RGB").save(path, optimize=True)
             print(f"{path} {path.stat().st_size:,} bytes")

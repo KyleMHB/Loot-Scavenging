@@ -15,7 +15,8 @@ namespace LootScavenging.DevTests;
 // Films stills for the Workshop preview candidates with --record --frames: a story scene (raiders downed and dead, their gear
 // as scrap, a colonist hauling it, a machining table with what recycling made and a research bench being studied at) and a raid
 // aftermath behind sandbags, then close-ups of the story scene, the workshop, and a downed pirate shown first with his gear on the
-// ground and then with scrap in its place. The game stays paused; each shot is held
+// ground and then with scrap in its place, and the same before and after for a pirate with a rifle and a helmet, on soil and on
+// sand. The game stays paused; each shot is held
 // for HoldSeconds. Writes layout.json (shots and key cells) for tools/preview_story.py. Not a gameplay test: the case passes when
 // every raider left scrap. Not part of run-all.
 public sealed class PreviewStoryBatch : Batch
@@ -184,12 +185,50 @@ public sealed class PreviewStoryBatch : Batch
             GenPlace.TryPlaceThing(item, dropCell + offset, map, ThingPlaceMode.Direct);
             gear.Add(item);
         }
-        Settings.values.hostilesKeepGear = false;
         Point("drop", dropCell);
         ctx.Setup($"Drop scene: a downed pirate at {dropCell} with {string.Join(", ", gear.Select(g => $"{g.def.defName} at {g.Position}"))}");
 
+        // ----- Pair: the before/after preview. A downed pirate with his helmet up-left and his rifle down-right, clear of his
+        // head, so each pile of scrap can take its item's place without covering him. Filmed on soil and again on sand. -----
+        var pairs = new List<(string name, CellRect area, IntVec3 cell, List<Thing> gear)>();
+        foreach (var (name, terrain) in new[] { ("pair", (TerrainDef)null), ("sand", DefDatabase<TerrainDef>.GetNamed("Sand")) })
+        {
+            var pairArea = Kit.Area(ctx, 22, 14);
+            var cell = pairArea.CenterCell;
+            if (terrain != null)
+                foreach (var c in pairArea.Cells) map.terrainGrid.SetTerrain(c, terrain);
+            var pirate = Spawn(ctx, Mercenary, Pirates, cell);
+            // The same plain-looking man in both scenes: a generated pawn's hair, build and skin are random.
+            pirate.gender = Gender.Male;
+            pirate.story.bodyType = BodyTypeDefOf.Male;
+            pirate.story.headType = DefDatabase<HeadTypeDef>.GetNamedSilentFail("Male_AverageNormal") ?? pirate.story.headType;
+            pirate.story.hairDef = DefDatabase<HairDef>.GetNamedSilentFail("Mess") ?? pirate.story.hairDef;
+            pirate.story.HairColor = new Color(0.33f, 0.24f, 0.17f);
+            pirate.story.SkinColorBase = new Color(1f, 0.89f, 0.78f);
+            if (pirate.style != null) pirate.style.beardDef = BeardDefOf.NoBeard;
+            Dress(pirate, Kit.Def("Apparel_CollarShirt"), QualityCategory.Normal).SetColor(new Color(0.62f, 0.76f, 0.9f), false);
+            Dress(pirate, Kit.Def("Apparel_Pants"), QualityCategory.Normal);
+            var gun = Arm(pirate, Kit.Def("Gun_AssaultRifle"), QualityCategory.Normal);
+            HealthUtility.TryAnesthetize(pirate);
+            // Lying on his side with his head up-right, between the helmet and the rifle.
+            pirate.Rotation = Rot4.West;
+            pirate.Drawer.renderer.wiggler.SetToCustomRotation(55f);
+            pirate.Drawer.renderer.SetAllGraphicsDirty();
+            FilthMaker.TryMakeFilth(cell, map, ThingDefOf.Filth_Blood, 2);
+            if (gun.Spawned) gun.DeSpawn();
+            else pirate.equipment.Remove(gun);
+            GenPlace.TryPlaceThing(gun, cell + new IntVec3(1, 0, -1), map, ThingPlaceMode.Direct);
+            // A battered helmet is worth one unit of scrap, which shows as the small pile.
+            var helmet = Make(Kit.Def("Apparel_SimpleHelmet"), QualityCategory.Awful);
+            helmet.HitPoints = helmet.MaxHitPoints / 2;
+            GenPlace.TryPlaceThing(helmet, cell + new IntVec3(-1, 0, 1), map, ThingPlaceMode.Direct);
+            pairs.Add((name, pairArea, cell, new List<Thing> { gun, helmet }));
+            ctx.Setup($"Pair scene {name}: a downed pirate at {cell} with his rifle at {gun.Position} and a helmet at {helmet.Position}");
+        }
+        Settings.values.hostilesKeepGear = false;
+
         // Raiders' drops and corpses come forbidden; the red crosses would cover the scrap.
-        foreach (var t in map.listerThings.AllThings.Where(t => t.Spawned && (area.Contains(t.Position) || dropArea.Contains(t.Position))).ToList())
+        foreach (var t in map.listerThings.AllThings.Where(t => t.Spawned && (area.Contains(t.Position) || dropArea.Contains(t.Position) || pairs.Any(p => p.area.Contains(t.Position)))).ToList())
             t.SetForbidden(false, warnOnFail: false);
 
         // ----- Shots -----
@@ -205,6 +244,11 @@ public sealed class PreviewStoryBatch : Batch
             ("drop-scrap", dropCell.ToVector3Shifted(), CloseZoom),
             ("drop-body", dropCell.ToVector3Shifted(), CloseZoom),
         };
+        foreach (var p in pairs)
+        {
+            shots.Add((p.name + "-gear", p.cell.ToVector3Shifted(), CloseZoom));
+            shots.Add((p.name + "-scrap", p.cell.ToVector3Shifted(), CloseZoom));
+        }
         int scrapOnGroundAfterDeath = -1;
         var scrapCounts = new[] { 6, 4, 2 };
         File.WriteAllText(Path.Combine(RunDir(), "layout.json"),
@@ -231,6 +275,16 @@ public sealed class PreviewStoryBatch : Batch
                         var cell = gear[i].Position;
                         gear[i].Destroy();
                         GenPlace.TryPlaceThing(Stack(industrial, scrapCounts[i]), cell, map, ThingPlaceMode.Direct);
+                    }
+                foreach (var p in pairs.Where(p => shot.name == p.name + "-scrap"))
+                    foreach (var item in p.gear)
+                    {
+                        // The amount the mod gives for the item, so the piles are the sizes a player would see.
+                        int units = Math.Max(1, ScrapAmounts.Units(item.MarketValue, 1));
+                        var at = item.Position;
+                        ctx.Setup($"Pair scene {p.name}: {item.def.defName} replaced by {units} industrial scrap at {at}");
+                        item.Destroy();
+                        GenPlace.TryPlaceThing(Stack(industrial, units), at, map, ThingPlaceMode.Direct);
                     }
                 if (shot.name == "drop-body")
                 {
