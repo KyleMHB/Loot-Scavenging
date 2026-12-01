@@ -281,6 +281,9 @@ public sealed class BenchBatch : Batch
             Find.ResearchManager.AddProgress(project, remaining - 15f);
             researcher.jobs.EndCurrentJob(JobCondition.InterruptForced);
             ctx.Setup($"Developer added {remaining - 15f:0.#} points to Complex Clothing, leaving 15, and interrupted the researcher's current job");
+            // Read before the finish: a cost mod such as Research: Inflation (--mods compat-inflation) raises Cost above
+            // baseCost, and study must fill to Cost.
+            c.Observe("cost", project.Cost).Observe("baseCost", project.baseCost);
             var watch = new JobWatch { Recipe = studyBill.recipe, Pawn = researcher, Project = project };
             var done = Wait.Until(() => watch.Ended, 15000, rest);
             done.AfterTick += watch.Tick;

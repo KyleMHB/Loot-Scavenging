@@ -85,6 +85,12 @@ Not covered: clicking in the settings page and bill tabs (the ui batch only draw
 
 ## Result recording
 
+### 2026-12-01 - Study fills a cost raised by Research: Inflation
+
+- Version/environment: RimWorld 1.7, seed 1, English, `main` at `f2bbcd4` (study caps at `ResearchProjectDef.Cost`, not `baseCost`). New mod set `compat-inflation`: Core plus Research: Inflation (`cruesoe.research.inflation`) at its default settings. Bench `study-finishes-project` now observes `cost` and `baseCost`.
+- Runs: `compat-inflation` smoke `20261201-184303` 9/9, bench `20261201-184349-lootscavenging-bench-s1-dd862eb9` 10 pass, 1 skip (techprints: no Royalty). Complex Clothing cost 613 against a base 600; study finished it. Default quick tier: smoke `184413` 9/9, bench `184425` 10/1 skip, saves `184430` 7/7.
+- Status: Passed.
+
 ### 2026-11-25 - Settings still for the 0.6.0 gallery (workshop-media ticket 10)
 
 - Version/environment: RimWorld 1.7, default mod set, English, seed 1, from the `ticket-10` worktree. `deploy.ps1` and the DevTests build first, the display nudged awake, then `python tools/ls_test.py run lootscavenging-ui --seed 1 --record --show-ui --frames 40 --quit-on-finish`.
