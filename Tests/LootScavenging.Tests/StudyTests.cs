@@ -6,7 +6,7 @@ namespace LootScavenging.Tests;
 public class StudyTests
 {
     private static ProjectFacts Project(Era era, float cost = 1000f, float progress = 0f) =>
-        new ProjectFacts(exists: true, era: era, baseCost: cost, progress: progress, needsTechprints: false,
+        new ProjectFacts(exists: true, era: era, cost: cost, progress: progress, needsTechprints: false,
             specialSource: false, prerequisitesCompleted: true);
 
     private static StudyVerdict Check(ScrapTier tier, Era colony, ProjectFacts project,

@@ -31,12 +31,12 @@ public enum StudyVerdict
 /// <summary>The facts about the current research project that study needs, read from the game by the glue.</summary>
 public readonly struct ProjectFacts
 {
-    public ProjectFacts(bool exists, Era era, float baseCost, float progress, bool needsTechprints, bool specialSource,
+    public ProjectFacts(bool exists, Era era, float cost, float progress, bool needsTechprints, bool specialSource,
         bool prerequisitesCompleted)
     {
         Exists = exists;
         Era = era;
-        BaseCost = baseCost;
+        Cost = cost;
         Progress = progress;
         NeedsTechprints = needsTechprints;
         SpecialSource = specialSource;
@@ -47,7 +47,8 @@ public readonly struct ProjectFacts
 
     public bool Exists { get; }
     public Era Era { get; }
-    public float BaseCost { get; }
+    /// <summary>The project's cost as the game reports it, after any mod that changes it (such as Research: Inflation).</summary>
+    public float Cost { get; }
     public float Progress { get; }
 
     /// <summary>The project needs techprints and not all of them are applied yet.</summary>
@@ -56,7 +57,7 @@ public readonly struct ProjectFacts
     public bool SpecialSource { get; }
     public bool PrerequisitesCompleted { get; }
 
-    public float Remaining => BaseCost - Progress > 0f ? BaseCost - Progress : 0f;
+    public float Remaining => Cost - Progress > 0f ? Cost - Progress : 0f;
 }
 
 /// <summary>One study iteration: the things it uses, the points they pay and the work it takes.</summary>
@@ -123,7 +124,7 @@ public static class StudyRules
             return StudyVerdict.NoStudyPoints;
         if (!project.Exists)
             return StudyVerdict.NoProject;
-        if (project.SpecialSource || !(project.BaseCost > 0f))
+        if (project.SpecialSource || !(project.Cost > 0f))
             return StudyVerdict.SpecialSource;
         if (project.Remaining <= 0f)
             return StudyVerdict.ProjectFinished;

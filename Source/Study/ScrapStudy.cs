@@ -104,8 +104,12 @@ public static class ScrapStudy
         bool special = project.knowledgeCategory != null
             || project.RequiredAnalyzedThingCount > 0
             || project.requireGravEngineInspected;
-        float progress = project.baseCost > 0f ? Find.ResearchManager.GetProgress(project) : 0f;
-        return new ProjectFacts(true, (Era)project.techLevel, project.baseCost, progress, !project.TechprintRequirementMet,
+        // Cost, not baseCost: mods such as Research: Inflation raise Cost, and AddProgress and IsFinished both use it. Cost
+        // falls back to knowledgeCost when baseCost is zero, so keep zero there; those projects are a special source anyway.
+        bool researched = project.baseCost > 0f;
+        float cost = researched ? project.Cost : 0f;
+        float progress = researched ? Find.ResearchManager.GetProgress(project) : 0f;
+        return new ProjectFacts(true, (Era)project.techLevel, cost, progress, !project.TechprintRequirementMet,
             special, project.PrerequisitesCompleted);
     }
 

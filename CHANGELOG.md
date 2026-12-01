@@ -2,6 +2,12 @@
 
 <!-- Agent read route: read only the newest relevant release; locate older versions by searching `^## ` headings. -->
 
+## Unreleased
+
+### Fixed
+
+- Studying scrap stopped at a project's base cost when another mod raised it, such as Research: Inflation, so the rest had to be researched at a bench. Study now fills a project up to its full cost.
+
 ## 0.7.0 - 2026-11-27
 
 ### Added
