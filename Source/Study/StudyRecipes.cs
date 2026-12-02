@@ -43,6 +43,7 @@ internal static class StudyRecipes
             WorkGiverDef giver = DefDatabase<WorkGiverDef>.GetNamedSilentFail(WorkGiverDefName);
             if (giver != null)
             {
+                RaiseAboveOtherGivers(giver);
                 giver.fixedBillGiverDefs ??= new List<ThingDef>();
                 foreach (ThingDef bench in benches)
                 {
@@ -74,6 +75,23 @@ internal static class StudyRecipes
         catch (Exception e)
         {
             Log.Error($"[Loot Scavenging] Generating study bills failed: {e}"); // not translated
+        }
+    }
+
+    /// <summary>
+    /// Puts the study giver above every other giver of its work type. JobGiver_Work takes the first priority group that
+    /// finds a target, and within a group a later scanner silently replaces an earlier one's target, so research mods with
+    /// givers at or above ours (Research Reinvented's analysis at 150-152 and bench research at 110) left study bills idle.
+    /// Runs before WorkTypeDef.ResolveReferences sorts the givers; only ever raises the XML value.
+    /// </summary>
+    private static void RaiseAboveOtherGivers(WorkGiverDef giver)
+    {
+        if (giver.workType == null)
+            return;
+        foreach (WorkGiverDef other in DefDatabase<WorkGiverDef>.AllDefsListForReading)
+        {
+            if (other != giver && other.workType == giver.workType && other.priorityInType >= giver.priorityInType)
+                giver.priorityInType = other.priorityInType + 1;
         }
     }
 

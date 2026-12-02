@@ -2,6 +2,12 @@
 
 <!-- Agent read route: read only the newest relevant release; locate older versions by searching `^## ` headings. -->
 
+## Unreleased
+
+### Fixed
+
+- With Research Reinvented, researchers never worked study bills: its analysis and bench research jobs always came first. Study bills now come before every other research job, from any mod.
+
 ## 0.7.1 - 2026-12-01
 
 ### Fixed

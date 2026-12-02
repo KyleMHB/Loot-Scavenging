@@ -4,7 +4,8 @@
   <!-- Study (spec, "Study"): bills at a research bench use up scrap for research points. The study recipes and the list of
        research benches below are filled in at startup (LootScavenging.StudyRecipes), so modded benches that use the
        vanilla research bench class are included. Above vanilla research (priorityInType 100, sorted descending), so a
-       researcher works study bills first. -->
+       researcher works study bills first; at startup it is raised above any modded research giver too
+       (StudyRecipes.RaiseAboveOtherGivers). -->
 
   <WorkGiverDef>
     <defName>LS_DoBillsStudy</defName>
