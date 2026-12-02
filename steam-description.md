@@ -3,6 +3,10 @@ Vanilla raids hand a tribal colony assault rifles long before it could make one.
 [img]https://raw.githubusercontent.com/KyleMHB/Loot-Scavenging/main/docs/images/workshop/loot-scavenging-scrap-or-unfamiliar.gif[/img]
 [img]https://raw.githubusercontent.com/KyleMHB/Loot-Scavenging/main/docs/images/workshop/loot-scavenging-delete-or-disassemble.gif[/img]
 
+[b]Mod version:[/b] 0.7.2
+[b]Game versions:[/b] RimWorld 1.6 and 1.7
+[b]Languages:[/b] English, 简体中文 (Simplified Chinese), Русский (Russian)
+
 [h2]What happens to a raider's gear[/h2]
 
 By default, weapons and apparel beyond your research turn into scrap of their era. You can change that to:
@@ -42,10 +46,6 @@ A dead pawn keeps its gear until you strip or butcher the corpse, and a downed r
 [*]Not compatible with Looting Manager. Works with Non uno Pinata, but that mod overrides the Keep gear on the body boxes.
 [*]Modpacks can patch the scrap eras, benches and default settings in XML, lock settings, or ship their own through Auto Mod Config. The mod's folder has an example preset.
 [/list]
-
-[b]Mod version:[/b] 0.7.2
-
-[b]Languages:[/b] English, 简体中文 (Simplified Chinese), Русский (Russian). The Chinese and Russian text is machine-translated; tell me if a line reads wrong.
 
 [h2]Credits[/h2]
 
