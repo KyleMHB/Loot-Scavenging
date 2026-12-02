@@ -1,12 +1,23 @@
-Vanilla raids hand a tribal colony assault rifles long before it could research or craft one. Loot Scavenging turns gear beyond your research into scrap of its era, so better gear has to come from your own research and your own benches. You recycle the scrap for materials or study it for research points, and raids still pay you back without letting you skip ahead.
+[h2]The problem[/h2]
+Vanilla raids hand a tribal colony assault rifles long before it could research or craft one.
+Or you just dont want to have to deal with equipment coming from raiders all the time.
 
-[img]https://raw.githubusercontent.com/KyleMHB/Loot-Scavenging/main/docs/images/workshop/loot-scavenging-raid.gif[/img]
+[h2]The Solution[/h2]
+Loot Scavenging stops gear beyond your research from being used, until your colony has the research. You recycle scrap and unfamiliar gear for materials or study them for research points, and raids still pay you back without letting you skip ahead.
 
-The rules run when a raider, visitor or other non-colony pawn dies, is stripped, is arrested or joins your colony. Gear your colony could already make drops as normal.
+[h2]The Options[/h2]
+By default a raider's gear beyond your research can have the following options:
 
-Every part of it is configurable: which groups of pawns the rules cover, an outcome and chance for each item category, keep and remove lists, and presets for progression, cleanup or vanilla. Modpacks can set and lock their own defaults.
+Scrap of its era (top left).
+Dropped whole but [b]Marked unfamiliar[/b] (top right), colonist can equip it until you finish its research.
+Deleted (left).
+Disassemble it on the spot into materials of your colony's era (right).
+Optionally, Gear your colony could already make drops as normal.
 
-For cleanup only, a preset deletes weak gear and all ammo from the hostile dead and removes their corpses.
+[img]https://raw.githubusercontent.com/KyleMHB/Loot-Scavenging/main/docs/images/workshop/loot-scavenging-scrap-or-unfamiliar.gif[/img]
+[img]https://raw.githubusercontent.com/KyleMHB/Loot-Scavenging/main/docs/images/workshop/loot-scavenging-delete-or-disassemble.gif[/img]
+
+The rules run when a raider, visitor or other non-colony pawn dies, is stripped, is arrested or joins your colony. 
 
 [b]Mod version:[/b] 0.7.1
 
@@ -16,8 +27,9 @@ For cleanup only, a preset deletes weak gear and all ammo from the hostile dead 
 
 [list]
 [*][b]Scrap per era.[/b] Six stackable scrap items, from neolithic to archotech. The amount depends on the gear's value, quality and condition, so a stone knife gives one unit and a charge rifle gives several.
+[*][b]Unfamiliar gear instead of scrap.[/b] Set any group to [b]Mark unfamiliar[/b] and its gear drops whole, labelled "(unfamiliar)" and unusable until you finish its research. Recycle and study bills take the unfamiliar items you tick, for the scrap's yield. A setting picks whether only looted gear is unfamiliar, or all gear beyond your research.
 [*][b]Recycle or study.[/b] At benches you have, scrap becomes materials of its era or research points.
-[*][b]A Who list.[/b] Hostile pawns, non-hostile pawns, wild people and animals, prisoners, recruited prisoners and other joiners each apply the item rules, are left alone, or keep their gear whole with gear beyond your research marked unfamiliar until you research it.
+[*][b]A Who list.[/b] Hostile pawns, non-hostile pawns, wild people and animals, prisoners, recruited prisoners and other joiners each apply the item rules (scrap by default), are left alone, or are set to Mark unfamiliar.
 [*][b]A rule per item category.[/b] Weapons, apparel, ammunition, drugs, medicine, food and other inventory each get an outcome (scrap, disassemble on the spot, delete or drop as normal), a chance, and optional limits by research, quality and hit points. By default only weapons and apparel are scrapped, and only when they are beyond your research.
 [*][b]Protection.[/b] Quest items are never touched by default, and neither are unique weapons (Odyssey), persona weapons (Royalty) or relics (Ideology). An always-keep list and an always-remove list are picked from a searchable item menu.
 [*][b]Corpse cleanup.[/b] Optional removal of humanlike, animal and mechanoid corpses, each with its own box. Butchering a humanlike corpse strips it first, and what comes off follows the item rules.
@@ -25,29 +37,23 @@ For cleanup only, a preset deletes weak gear and all ammo from the hostile dead 
 
 Scrap is worth almost nothing by default, so a stockpile does not raise colony wealth. Medicine, drugs, food and ammunition are left alone by default, so a raid does not destroy medicine a tribal colony needs.
 
-[h2]Recycling at benches you have[/h2]
+[h2]Recycling at existing benches[/h2]
 
 [img]https://raw.githubusercontent.com/KyleMHB/Loot-Scavenging/main/docs/images/workshop/loot-scavenging-recycle.gif[/img]
 
-Recycle bills at the crafting spot, smithy, machining table and fabrication bench turn scrap into materials of its era. Each bench recycles its own era and every era below it. A x10 bill handles ten units in one job.
+Recycle bills at the crafting spot, smithy, machining table and fabrication bench turn scrap into materials. Each bench recycles its own era and every era below it.
 
 [h2]Study for research[/h2]
 
-[img]https://raw.githubusercontent.com/KyleMHB/Loot-Scavenging/main/docs/images/workshop/loot-scavenging-study.gif[/img]
+[img]https://raw.githubusercontent.com/KyleMHB/Loot-Scavenging/main/docs/images/workshop/loot-scavenging-study-scrap-or-gun.gif[/img]
 
-Study bills at a research bench pay a set number of points per unit into the current project, by default from 5 for neolithic scrap to 25 for archotech. The settings let you type each era's points. The scrap's inspect text says whether it can be studied now, and why not.
+Study bills at a research bench pay a set number of points per unit into the current project, by default from 5 for neolithic scrap to 25 for archotech. The settings let you set each era's points. The scrap's inspect text says whether it can be studied now, and why not.
 
-[h2]Loot on the body[/h2]
+[h2]Keep loot on the body[/h2]
 
 [img]https://raw.githubusercontent.com/KyleMHB/Loot-Scavenging/main/docs/images/workshop/loot-scavenging-on-body.gif[/img]
 
-By default a dead pawn keeps everything on the body (weapon, medicine, food, silver and scrap) until you strip or butcher the corpse. Gear on a body that burns or is eaten is lost with it. Tick [b]Strip corpses before cremating[/b] and cremation drops it first. Your colonists and animals keep their gear too. Untick the hostile or non-hostile box under [b]Keep gear on the body[/b] and that group's loot drops as in the base game, then follows the item rules.
-
-[h2]Downed raiders keep their weapon[/h2]
-
-[img]https://raw.githubusercontent.com/KyleMHB/Loot-Scavenging/main/docs/images/workshop/loot-scavenging-downed.gif[/img]
-
-A raider who goes down keeps their weapon in hand, and nothing drops. Their gear goes through the rules only once, when they are stripped, arrested, join your colony or die. If they get back up, they are still armed. Untick the Hostiles box and the weapon drops and follows the item rules at once.
+By default a dead pawn keeps everything on the body (weapon, medicine, food, silver and scrap) until you strip or butcher the corpse. A downed raider keeps their weapon in hand and is still armed if they get back up. Tick [b]Strip corpses before cremating[/b] and cremation drops it first. Your colonists and animals keep their gear too. Untick the hostile or non-hostile box under [b]Keep gear on the body[/b] and that group's loot drops as in the base game, then follows the item rules.
 
 [h2]How to use[/h2]
 
@@ -56,7 +62,7 @@ The mod starts on the Progression preset.
 [list]
 [*]Change the preset or any rule under [b]Options > Mod settings > Loot Scavenging[/b].
 [*]Add a [b]recycle[/b] bill at a crafting bench to turn scrap into materials.
-[*]Add a [b]study[/b] bill at a research bench to turn scrap into research. Study is Research work, so your researchers do it.
+[*]Add a [b]study[/b] bill at a research bench to turn scrap into research.
 [/list]
 
 [h2]Presets[/h2]
@@ -66,8 +72,6 @@ The mod starts on the Progression preset.
 [*][b]Cleanup[/b]: hostile pawns only, ignores research. From the hostile dead, weapons below normal quality, apparel below good quality, and either one below 50% hit points are deleted, along with all ammunition. Every hostile humanlike corpse is removed.
 [*][b]Vanilla[/b]: every group is left alone and nothing stays on the body, so loot and corpses behave as in the base game.
 [/list]
-
-The settings page shows the active preset and whether you changed it.
 
 [h2]Requirements[/h2]
 
@@ -79,13 +83,12 @@ The settings page shows the active preset and whether you changed it.
 
 [h2]Compatibility[/h2]
 
-Loot Scavenging is not compatible with Looting Manager. Non uno Pinata works with it but overrides its [b]Keep gear on the body[/b] boxes.
+[b]Looting Manager[/b] - not compatable 
+[b]Non uno Pinata[/b] - compatible, but overrides this mods [b]Keep gear on the body[/b] boxes.
 
 Modpacks can patch the scrap eras, their benches and materials, and the default settings, which are all XML. A pack can also lock chosen settings. A modlist can ship its own settings through Auto Mod Config, which is optional. The mod's folder has an example preset.
 
-You can add Loot Scavenging to an existing save. Stockpiles you already have will not take scrap until you allow it in their filters.
-
-You can remove it from a save. The save then loads without scrap, studied scrap, recycle bills and study bills, and logs errors for them and for one value the mod keeps in the save. Research benches stay as normal research benches, and gear kept as unfamiliar items becomes usable. Use up or destroy your scrap and delete those bills first.
+You can add Loot Scavenging to an existing save.
 
 [h2]Credits[/h2]
 
