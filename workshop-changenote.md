@@ -1,1 +1,1 @@
-Studying scrap now fills a research project up to its full cost when another mod raises it, such as Research: Inflation. Before, study stopped at the project's base cost and the rest had to be researched at a bench.
+Researchers now work study bills when Research Reinvented or another research mod is active. Before, that mod's own research jobs always came first, so scrap sat unstudied. Study bills now come before every other research job.

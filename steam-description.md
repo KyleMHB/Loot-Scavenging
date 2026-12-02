@@ -19,7 +19,7 @@ Optionally, Gear your colony could already make drops as normal.
 
 The rules run when a raider, visitor or other non-colony pawn dies, is stripped, is arrested or joins your colony. 
 
-[b]Mod version:[/b] 0.7.1
+[b]Mod version:[/b] 0.7.2
 
 [b]Languages:[/b] English, 简体中文 (Simplified Chinese), Русский (Russian). The Chinese and Russian text is machine-translated; tell me if a line reads wrong.
 

@@ -87,6 +87,13 @@ Not covered: clicking in the settings page and bill tabs (the ui batch only draw
 
 ## Result recording
 
+### 2026-12-02 - Full tier and release check for 0.7.2 (study before other research jobs)
+
+- Version/environment: RimWorld 1.7, seed 1, English, `main` at `faaf094` (the study giver is raised above every other Research giver at startup) plus the 0.7.2 version bump. `deploy.ps1` built 1.7 and 1.6 clean, translations passed, `status` 0 untranslated and 0 outdated for both languages; `dotnet test` 403/403.
+- Runs: default run-all `20261202-152046-run-all-s1-eb2031c9` 98 pass, 5 fail, 3 skip, and dlcs run-all `20261202-152121-run-all-s1-a9407f41` 99 pass, 5 fail, 2 skip: the five ui drawing cases, with the desktop idle about 25 minutes (the display-asleep cause recorded on 2026-11-24). A `SetCursorPos` nudge did not reset the idle timer and ui failed again (`152329`); after a `mouse_event` nudge ui passed 6/6 (`20261202-152351-lootscavenging-ui-s1-ed9e9522`). Bench earlier the same day `20261202-145240-lootscavenging-bench-s1-7981b6df` 10 pass, 1 skip (techprints: no Royalty); progression `20261202-152203-lootscavenging-progression-s1-75637066` 6/6; saves `152221` 7/7; removal check logged only the missing scrap defs, class and recycle recipe and what follows from them, no FAIL; perf `20261202-152303-perf-s1-3ee16fb3` pass, 0 ms/tick; `release-check` passed with the usual no-`perf.*`-cases warning.
+- Not covered: Research Reinvented itself (1.6 only, so it can't load in the installed 1.7 game). The fix rests on its decompiled givers (`RR_Analyse` 152 down to `RR_ResearchRR` 110) and the game's `JobGiver_Work`.
+- Status: Ready for the Workshop upload.
+
 ### 2026-12-02 - Delete or disassemble GIF
 
 - Change: the death beat of `workshop-clips` gained two more takes on the same spot, with the weapons rule on Delete and then on Disassemble; the case checks that the delete take drops neither the autopistol nor scrap and that the disassemble take drops something else. The rule is restored afterwards.
