@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using HarmonyLib;
 using LootScavenging.Model;
 using RimWorld;
 using RimWorldDevTests;
@@ -16,7 +17,8 @@ namespace LootScavenging.DevTests;
 // as scrap, a colonist hauling it, a machining table with what recycling made and a research bench being studied at) and a raid
 // aftermath behind sandbags, then close-ups of the story scene, the workshop, and a downed pirate shown first with his gear on the
 // ground and then with scrap in its place, and the same before and after for a pirate with a rifle and a helmet, on soil and on
-// sand. The game stays paused; each shot is held
+// sand, the sand pirate also filmed with his gear whole under Mark unfamiliar, with the right-click menu that refuses it, for
+// the three-panel preview (run it with --show-ui so the menu is recorded). The game stays paused; each shot is held
 // for HoldSeconds. Writes layout.json (shots and key cells) for tools/preview_story.py. Not a gameplay test: the case passes when
 // every raider left scrap. Not part of run-all.
 public sealed class PreviewStoryBatch : Batch
@@ -42,6 +44,19 @@ public sealed class PreviewStoryBatch : Batch
     }
 
     private static string Num(float v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+
+    // The unfamiliar shot's menu needs --show-ui, which also draws every item's quality and stack label and the pawns' names
+    // on the map. Skipped while the batch films, so the shots match the hidden-UI ones.
+    private static bool SkipMapLabel() => false;
+
+    private static Harmony PatchMapLabels()
+    {
+        var harmony = new Harmony(ModHarness.HarmonyIdPreviewStory);
+        var skip = new HarmonyMethod(typeof(PreviewStoryBatch), nameof(SkipMapLabel));
+        foreach (var m in typeof(GenMapUI).GetMethods(AccessTools.all).Where(m => m.Name == "DrawThingLabel" || m.Name == "DrawPawnLabel"))
+            harmony.Patch(m, prefix: skip);
+        return harmony;
+    }
 
     public override IEnumerable<Wait> Segment(int index, BatchContext ctx)
     {
@@ -244,12 +259,21 @@ public sealed class PreviewStoryBatch : Batch
             ("drop-scrap", dropCell.ToVector3Shifted(), CloseZoom),
             ("drop-body", dropCell.ToVector3Shifted(), CloseZoom),
         };
+        // The sand pirate is filmed a second time before his gear turns to scrap, with hostiles set to Mark unfamiliar: the
+        // three-panel preview's last panel. Under Mark the gear stays as it lay, so it is the same scene.
+        var unfamiliarPair = pairs.Single(p => p.name == "sand");
         foreach (var p in pairs)
         {
             shots.Add((p.name + "-gear", p.cell.ToVector3Shifted(), CloseZoom));
+            if (p.name == "sand") shots.Add(("unfamiliar", p.cell.ToVector3Shifted(), CloseZoom));
             shots.Add((p.name + "-scrap", p.cell.ToVector3Shifted(), CloseZoom));
         }
         int scrapOnGroundAfterDeath = -1;
+        bool rifleUnfamiliar = false;
+        string menuReason = null;
+        Pawn looker = null;
+        FloatMenu menu = null;
+        float uiScale = Prefs.UIScale;
         var scrapCounts = new[] { 6, 4, 2 };
         File.WriteAllText(Path.Combine(RunDir(), "layout.json"),
             "{\"hold\":" + Num((float)HoldSeconds) + ",\"shots\":[" + string.Join(",", shots.Select(s => $"{{\"name\":\"{s.name}\",\"x\":{Num(s.look.x)},\"z\":{Num(s.look.z)},\"zoom\":{Num(s.zoom)}}}"))
@@ -259,6 +283,7 @@ public sealed class PreviewStoryBatch : Batch
         var range = config.sizeRange;
         config.sizeRange = new FloatRange(CloseZoom, range.max);
         Find.Selector.ClearSelection();
+        var labelPatch = PatchMapLabels();
         try
         {
             Find.CameraDriver.SetRootPosAndSize(shots[0].look, shots[0].zoom);
@@ -305,8 +330,57 @@ public sealed class PreviewStoryBatch : Batch
                     foreach (var t in dropCell.GetThingList(map).ToList()) t.SetForbidden(false, warnOnFail: false);
                     ctx.Setup($"Developer moved the drop scrap into the pirate's inventory, set loot at death to everything on the body and killed him: {scrapOnGroundAfterDeath} scrap on the ground");
                 }
+                if (shot.name == "unfamiliar")
+                {
+                    // Mark unfamiliar for hostiles, with every item beyond research unfamiliar: the rifle lying whole is then the
+                    // one a player would see. The batch end restores the settings.
+                    Rules.whoHostile = WhoRule.Mark;
+                    Settings.values.unfamiliarScope = UnfamiliarScope.AllOutOfReach;
+                    Unfamiliar.ResetCache();
+                    var gun = unfamiliarPair.gear[0];
+                    rifleUnfamiliar = Unfamiliar.IsUnfamiliar(gun);
+                    ctx.Setup($"Developer set hostile pawns to Mark unfamiliar: {gun.LabelCap} at {gun.Position}");
+                }
                 Find.CameraDriver.SetRootPosAndSize(shot.look, shot.zoom);
+                if (shot.name == "unfamiliar")
+                {
+                    // The game's own right-click menu on the rifle, for a selected colonist: its greyed "cannot equip" entry and
+                    // reason are what tell this panel apart from the gear panel. The colonist stands out of the panel's crop so
+                    // the scene matches the other two; only the equip entry is shown (the haul entry is noise here). UI scale 1.5
+                    // so the entry survives the downscale. Needs --show-ui, or the recording hides every window.
+                    var gun = unfamiliarPair.gear[0];
+                    looker = Colonist(unfamiliarPair.cell + new IntVec3(6, 0, -1), Rot4.West);
+                    Find.Selector.Select(looker, playSound: false, forceDesignatorDeselect: false);
+                    Prefs.UIScale = 1.5f;
+                    yield return Wait.Frames(2);
+                    var options = FloatMenuMakerMap.GetOptions(new List<Pawn> { looker }, gun.DrawPos, out _);
+                    string reason = "LootScavenging_CannotEquipUnfamiliar".Translate().Resolve();
+                    var equip = options.FirstOrDefault(o => o.Disabled && o.Label.IndexOf(reason, StringComparison.OrdinalIgnoreCase) >= 0);
+                    menuReason = equip?.Label;
+                    ctx.Setup($"Colonist at {looker.Position} right-clicks {gun.LabelCap}: {string.Join(" | ", options.Select(o => o.Label))}");
+                    if (equip != null)
+                    {
+                        // A float menu closes itself when the mouse is far away, and the recorder's mouse is wherever it is.
+                        menu = new FloatMenu(new List<FloatMenuOption> { equip }) { vanishIfMouseDistant = false };
+                        Find.WindowStack.Add(menu);
+                        // tools/preview_story.py crops the third panel 427 px wide at 0.75 of the frame, centred on the
+                        // pirate's cell 250 px from its top: the menu's right edge 10 px inside the panel, its top 15 px down.
+                        float perOut = 1f / (0.75f * Prefs.UIScale);
+                        menu.windowRect.position = new Vector2(UI.screenWidth / 2f + (417f - 213.5f) * perOut - menu.windowRect.width,
+                            UI.screenHeight / 2f + (15f - 250f) * perOut);
+                        ctx.Setup($"Menu opened: rect {menu.windowRect}"); // not translated
+                    }
+                }
                 yield return Wait.Seconds(HoldSeconds);
+                if (shot.name == "unfamiliar")
+                {
+                    menu?.Close(false);
+                    menu = null;
+                    Prefs.UIScale = uiScale;
+                    Find.Selector.ClearSelection();
+                    looker.Destroy();
+                    looker = null;
+                }
             }
             // The recorder can lose the last seconds when the game quits.
             yield return Wait.Seconds(2.0);
@@ -314,11 +388,16 @@ public sealed class PreviewStoryBatch : Batch
         finally
         {
             config.sizeRange = range;
+            labelPatch.UnpatchAll(ModHarness.HarmonyIdPreviewStory);
+            menu?.Close(false);
+            Prefs.UIScale = uiScale;
         }
 
         ctx.Begin("preview-story.filmed").Expect("raidersWithScrap", raiders).Observe("raidersWithScrap", raidersWithScrap)
             .Expect("scrapOnGroundAfterDeath", 0).Observe("scrapOnGroundAfterDeath", scrapOnGroundAfterDeath)
-            .Check(raiders > 0 && raidersWithScrap == raiders && scrapOnGroundAfterDeath == 0,
-                "a raider left no scrap, or scrap landed on the ground with everything on the body");
+            .Expect("rifleUnfamiliar", true).Observe("rifleUnfamiliar", rifleUnfamiliar)
+            .Observe("menuReason", menuReason ?? "none")
+            .Check(raiders > 0 && raidersWithScrap == raiders && scrapOnGroundAfterDeath == 0 && rifleUnfamiliar && menuReason != null,
+                "a raider left no scrap, scrap landed on the ground with everything on the body, the unfamiliar scene's rifle was not unfamiliar, or its right-click menu had no greyed unfamiliar entry");
     }
 }

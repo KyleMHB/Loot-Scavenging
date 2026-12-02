@@ -125,6 +125,7 @@ public sealed class ModHarness : HarnessSettings
 
     public const string HarmonyIdUi = "kylemhb.lootscavenging.devtests.ui";
     public const string HarmonyIdMoments = "kylemhb.lootscavenging.devtests.moments";
+    public const string HarmonyIdPreviewStory = "kylemhb.lootscavenging.devtests.previewstory";
 
     public override void OnBatchEnd()
     {

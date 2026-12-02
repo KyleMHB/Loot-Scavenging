@@ -4,6 +4,8 @@ Usage:
   python tools/render_workshop_gifs.py                          # every GIF into docs/images/workshop/
   python tools/render_workshop_gifs.py loot-scavenging-raid     # one GIF by name
 
+A GIF in PAIRS shows two takes of one scene side by side under RimWordFont labels.
+
 Footage comes from the `lootscavenging-workshop-clips` batch (2560x1440 `build.mp4` with `shots.json` and
 `recording.json` beside it). Each GIF is one or two short segments around named marks, cropped tight to the subject
 and joined with a hard cut. Footage runs at normal game speed and is never sped up: a bill job longer than a GIF is
@@ -33,8 +35,13 @@ RUNS = {
     "loot-scavenging-raid": "20261124-184041-lootscavenging-workshop-clips-s1",
     "loot-scavenging-recycle": "20261121-223036-lootscavenging-workshop-clips-s1",
     "loot-scavenging-on-body": "20261123-000545-lootscavenging-workshop-clips-s1",
+    "loot-scavenging-scrap-or-unfamiliar": "20261202-083208-lootscavenging-workshop-clips-s1",
+    "loot-scavenging-study-scrap-or-gun": "20261202-081535-lootscavenging-workshop-clips-s1",
+    "loot-scavenging-delete-or-disassemble": "20261202-083208-lootscavenging-workshop-clips-s1",
 }
 WIDTH, FPS = 560, 12
+# The side-by-side GIFs are wider, so each half is about as wide as a single GIF.
+PAIR_WIDTH = 800
 
 # name: [(mark, start offset, end offset, crop width, crop height, crop left, crop top), ...]
 # Offsets are seconds from the mark; a segment runs from mark + start to mark + end of video time (the mark's recorder
@@ -76,6 +83,35 @@ GIFS = {
         ("on-body-stripped", -0.5, 3.4, 900, 630, 680, 470),
     ],
 }
+
+
+# Side by side: two takes of one scene, each under its label, left and right, starting together at their marks.
+# name: [(label, mark, start offset, end offset, crop width, crop height, crop left, crop top), (the right take)]
+# Both takes use the same offsets and crop, so the halves run in step. The recording runs about 0.7 seconds behind the
+# marks, so a half that starts before its mark plus that lag shows the end of whatever was filmed before it.
+PAIRS = {
+    # The same pirate dies on the same spot with nobody near: under the default his autopistol drops as industrial scrap;
+    # with Hostile pawns set to Mark unfamiliar it drops whole.
+    "loot-scavenging-scrap-or-unfamiliar": [
+        ("scrap", "death-scrap-kill", -0.3, 4.4, 720, 720, 970, 390),
+        ("mark unfamiliar", "death-unfamiliar-kill", -0.3, 4.4, 720, 720, 970, 390),
+    ],
+    # The same pirate and spot, with the weapons rule on Delete and then on Disassemble: nothing drops, then the parts.
+    "loot-scavenging-delete-or-disassemble": [
+        ("delete", "death-delete-kill", -0.3, 4.4, 720, 720, 970, 390),
+        ("disassemble", "death-disassemble-kill", -0.3, 4.4, 720, 720, 970, 390),
+    ],
+    # The same researcher, from the same start, studies industrial scrap and then the raider's unfamiliar autopistol. Each
+    # half starts as the job does and ends before it finishes, so no message shows.
+    "loot-scavenging-study-scrap-or-gun": [
+        ("study scrap", "study-scrap-work", 0.5, 4.2, 760, 760, 900, 360),
+        ("study the gun", "study-gun-work", 0.5, 4.2, 760, 760, 900, 360),
+    ],
+}
+HEADER, GAP = 44, 6
+RIMWORLD_FONT = ROOT.parent / "Configurable Quality" / "artifacts" / "steam-page-mockup" / "RimWordFont.ttf"
+if not RIMWORLD_FONT.is_file():  # in a git worktree ROOT.parent is not the workspace
+    RIMWORLD_FONT = Path("E:/Coding/Rimworld/Configurable Quality/artifacts/steam-page-mockup/RimWordFont.ttf")
 
 
 def harness():
@@ -126,11 +162,61 @@ def render(name, segments):
     print(f"Wrote {out.relative_to(ROOT)} ({out.stat().st_size / 1e6:.2f} MB)")
 
 
+def header(path, labels, half):
+    """The label strip over the two halves, in RimWordFont. It draws lowercase as capitals and its capital O is a
+    decorative glyph, so labels go in lowercase."""
+    from PIL import Image, ImageDraw, ImageFont
+    strip = Image.new("RGB", (PAIR_WIDTH, HEADER), (27, 27, 27))
+    draw = ImageDraw.Draw(strip)
+    # One size for both labels, the largest up to 26 at which the longer one fits its half with a margin.
+    size = 26
+    while size > 12 and max(draw.textlength(l.lower(), font=ImageFont.truetype(str(RIMWORLD_FONT), size)) for l in labels) > half - 24:
+        size -= 1
+    fnt = ImageFont.truetype(str(RIMWORLD_FONT), size)
+    for i, label in enumerate(labels):
+        draw.text((half / 2 + i * (half + GAP), HEADER / 2 + 1), label.lower(), font=fnt, anchor="mm", fill=(235, 225, 200))
+    strip.save(path)
+
+
+def render_pair(name, takes):
+    run = run_folder(name)
+    clip = run / "build.mp4"
+    if not clip.is_file():
+        print(f"{name}: no footage at {clip}; skipped")
+        return
+    marks = {m["name"]: m["t"] for m in json.loads((run / "shots.json").read_text(encoding="utf-8"))["marks"]}
+    origin = json.loads((run / "recording.json").read_text(encoding="utf-8"))["videoOriginMonotonicSeconds"]
+    half = (PAIR_WIDTH - GAP) // 2
+    height = round(half * takes[0][5] / takes[0][4] / 2) * 2
+    parts = []
+    for i, (_, mark, begin, finish, w, h, x, y) in enumerate(takes):
+        start = max(0.0, marks[mark] - origin + begin)
+        end = marks[mark] - origin + finish
+        pad = f",pad={half + GAP}:{height}:0:0:color=0x1b1b1b" if i == 0 else ""
+        parts.append(f"[0:v]trim=start={start:.3f}:end={end:.3f},setpts=PTS-STARTPTS,crop={w}:{h}:{x}:{y},"
+                     f"fps={FPS},scale={half}:{height}:flags=lanczos,setsar=1{pad}[s{i}]")
+    work = ROOT / "work" / "gif-headers"
+    work.mkdir(parents=True, exist_ok=True)
+    strip = work / f"{name}.png"
+    header(strip, [t[0] for t in takes], half)
+    graph = (";".join(parts) + f";[s0][s1]hstack=inputs=2:shortest=1[row];[1:v]fps={FPS},setsar=1[h];"
+             f"[h][row]vstack=inputs=2:shortest=1[v];[v]split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];"
+             "[b][p]paletteuse=dither=none:diff_mode=rectangle")
+    OUT.mkdir(parents=True, exist_ok=True)
+    out = OUT / (name + ".gif")
+    subprocess.run([ffmpeg(), "-v", "error", "-y", "-i", str(clip), "-loop", "1", "-i", str(strip),
+                    "-filter_complex", graph, "-loop", "0", str(out)], check=True)
+    print(f"Wrote {out.relative_to(ROOT)} ({out.stat().st_size / 1e6:.2f} MB)")
+
+
 if __name__ == "__main__":
     wanted = sys.argv[1:]
-    unknown = [n for n in wanted if n not in GIFS]
+    unknown = [n for n in wanted if n not in GIFS and n not in PAIRS]
     if unknown:
-        sys.exit(f"unknown GIF {unknown}; choose from {', '.join(GIFS)}")
+        sys.exit(f"unknown GIF {unknown}; choose from {', '.join([*GIFS, *PAIRS])}")
     for gif, segments in GIFS.items():
         if not wanted or gif in wanted:
             render(gif, segments)
+    for gif, takes in PAIRS.items():
+        if not wanted or gif in wanted:
+            render_pair(gif, takes)

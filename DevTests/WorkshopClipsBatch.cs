@@ -19,8 +19,14 @@ namespace LootScavenging.DevTests;
 // the Progression preset at a tribal colony, at normal game speed:
 //   raid      a pirate with an autopistol and a tribal warrior with a club attack a sandbag line; under the defaults the downed
 //             pirate keeps his gun and the dead warrior his club; an archer strips the pirate and the gun becomes industrial scrap
+//   death-*   the same pirate dies four times on one spot with nobody near: under Apply his autopistol drops as industrial scrap,
+//             then, resurrected, under Mark unfamiliar it drops whole and unfamiliar, and the right-click menu of a colonist
+//             out of shot shows its greyed "Cannot equip" entry; then, back on Apply, the weapons rule on Delete leaves
+//             nothing and on Disassemble drops the parts
 //   recycle   a crafter works one recycle bill on neolithic scrap at the crafting spot
 //   study     a researcher works one study bill on neolithic scrap at a research bench (Recurve Bow current)
+//   study-*   (filmed last) the colony finishes Machining, and one researcher starts studying industrial scrap, then, from the
+//             same start, the dead raider's unfamiliar autopistol; each job is stopped before it finishes
 //   on-body   "everything stays on the body": a pirate dies and nothing lands; his corpse's Gear tab shows the loot still on him;
 //             a colonist strips him, steps away, and the loot lies on the ground
 //   downed    default "Keep his weapon": a pirate is downed, nothing falls, and his Gear tab shows the autopistol under Equipment
@@ -168,7 +174,11 @@ public sealed class WorkshopClipsBatch : Batch
         var downedArea = Kit.Area(ctx, 14, 8);
         var downedCell = new IntVec3(downedArea.minX + 8, 0, downedArea.minZ + 4);
 
-        var allAreas = new[] { raidArea, shopArea, bodyArea, dropArea, inspectArea, downedArea };
+        // ----- Scrap or unfamiliar: a pirate who dies twice, under each Hostile pawns setting -----
+        var markArea = Kit.Area(ctx, 14, 8);
+        var markCell = new IntVec3(markArea.minX + 8, 0, markArea.minZ + 4);
+
+        var allAreas = new[] { raidArea, shopArea, bodyArea, dropArea, inspectArea, downedArea, markArea };
         void UnforbidAll() { foreach (var r in allAreas) Unforbid(map, r); }
         UnforbidAll();
 
@@ -210,6 +220,13 @@ public sealed class WorkshopClipsBatch : Batch
         bool pirateScrapped = false, clubWhole = false, recycled = false, studied = false, nothingOnGround = false, gearTabOpen = false, stripped = false;
         int dropShots = 0, inspectShots = 0;
         float progress0 = 0, progress1 = 0;
+        bool deathScrap = false, deathResurrected = false, deathDeleted = false, deathDisassembled = false, pistolUnfamiliar = false, pistolStudyable = false, studyScrapWork = false, studyGunWork = false;
+        string menuReason = null;
+        FloatMenu deathMenu = null;
+        float uiScale = Prefs.UIScale;
+        Thing markPistol = null;
+        var savedWho = Rules.whoHostile;
+        var savedScope = Settings.values.unfamiliarScope;
         try
         {
             Find.Selector.ClearSelection();
@@ -295,6 +312,109 @@ public sealed class WorkshopClipsBatch : Batch
             ctx.Setup($"After the strip: stripped {raidStripped}; new industrial scrap {Kit.NewStacks(map, industrial, industrialBefore).Sum(t => t.stackCount)}");
             Mark("raid-over");
             yield return Play(1.0, keep);
+
+            // ----- Scrap or unfamiliar: one raider dies twice on the same spot, once under each Hostile pawns setting -----
+            // Nobody strips him: with "Hostiles keep their gear" unticked his autopistol drops at his death and the rule applies
+            // there. The second take resurrects the same pawn, so both halves of the side-by-side GIF show the same raider.
+            // Tribalwear, which the tribal colony can make, so only the gun differs between the takes.
+            Settings.values.hostilesKeepGear = false;
+            var autopistol = Kit.Def("Gun_Autopistol");
+            var deathPirate = Spawn(ctx, Mercenary, Pirates, markCell);
+            Dress(deathPirate, tribal, QualityCategory.Normal);
+            Arm(deathPirate, autopistol, QualityCategory.Normal);
+            ctx.Setup("Developer unticked \"Hostiles keep their gear\" and spawned a pirate in tribalwear with an autopistol");
+            // The last two takes keep Hostile pawns on Apply and change the weapons rule's outcome instead, for the
+            // delete-or-disassemble GIF.
+            var savedWeaponOutcome = Rules.weapons.outcome;
+            var takes = new[] { ("scrap", WhoRule.Apply, Outcome.Scrap), ("unfamiliar", WhoRule.Mark, Outcome.Scrap),
+                ("delete", WhoRule.Apply, Outcome.Delete), ("disassemble", WhoRule.Apply, Outcome.Disassemble) };
+            foreach (var (take, who, weaponOutcome) in takes)
+            {
+                Rules.whoHostile = who;
+                Rules.weapons.outcome = weaponOutcome;
+                Unfamiliar.ResetCache();
+                deathPirate.Rotation = Rot4.South;
+                // Resurrection clears his duty, and the game shows a weapon in hand only under a duty like Defend,
+                // so both takes set it and he holds the pistol in each.
+                deathPirate.mindState.duty = new PawnDuty(DutyDefOf.Defend, markCell);
+                // He stands still until he dies, so both takes frame him the same.
+                var stand = JobMaker.MakeJob(JobDefOf.Wait);
+                stand.expiryInterval = 600;
+                deathPirate.jobs.StartJob(stand, JobCondition.InterruptForced);
+                ctx.Setup($"Developer set Hostile pawns to {who}");
+                Shot("death-" + take, new Vector3(markCell.x + 0.5f, 0f, markCell.z + 0.6f), StillZoom);
+                var takeBefore = map.listerThings.AllThings.Where(t => t.def.category == ThingCategory.Item).Select(t => t.thingIDNumber).ToHashSet();
+                // The recording runs about 0.7 seconds behind the marks, so each take holds long enough for its GIF half to
+                // start and end inside it.
+                yield return Play(2.0, keep);
+                deathPirate.Kill(null);
+                FilthMaker.TryMakeFilth(markCell, map, ThingDefOf.Filth_Blood, 2);
+                Mark("death-" + take + "-kill");
+                yield return Play(1.0, keep);
+                var dropped = map.listerThings.AllThings.Where(t => t.Spawned && t.def.category == ThingCategory.Item && !(t is Corpse)
+                    && !takeBefore.Contains(t.thingIDNumber) && markArea.Contains(t.Position)).ToList();
+                Pawn looker = null;
+                var dropGun = dropped.FirstOrDefault(t => t.def == autopistol);
+                if (who == WhoRule.Mark && dropGun != null)
+                {
+                    // The game's own right-click menu on the dropped autopistol, for a colonist standing out of the crop: its
+                    // greyed "unfamiliar technology" entry tells this half apart from the scrap half. Only the equip entry is
+                    // shown, at UI scale 2 so it survives the downscale, under the body in the crop's middle
+                    // (tools/render_workshop_gifs.py crops 720 px centred 50 px right of the screen centre). Needs --show-ui.
+                    looker = Colonist(markCell + new IntVec3(7, 0, 0), WorkTypeDefOf.Firefighter, SkillDefOf.Shooting, null);
+                    looker.jobs.StartJob(JobMaker.MakeJob(JobDefOf.Wait, 2000), JobCondition.InterruptForced);
+                    Find.Selector.Select(looker, playSound: false, forceDesignatorDeselect: false);
+                    Prefs.UIScale = 2f;
+                    yield return Wait.Frames(2);
+                    var options = FloatMenuMakerMap.GetOptions(new List<Pawn> { looker }, dropGun.DrawPos, out _);
+                    string reason = "LootScavenging_CannotEquipUnfamiliar".Translate().Resolve();
+                    var equip = options.FirstOrDefault(o => o.Disabled && o.Label.IndexOf(reason, StringComparison.OrdinalIgnoreCase) >= 0);
+                    menuReason = equip?.Label;
+                    ctx.Setup($"Colonist right-clicks {dropGun.LabelCap}: {string.Join(" | ", options.Select(o => o.Label))}");
+                    if (equip != null)
+                    {
+                        // A float menu closes itself when the mouse is far away, and the recorder's mouse is wherever it is.
+                        deathMenu = new FloatMenu(new List<FloatMenuOption> { equip }) { vanishIfMouseDistant = false };
+                        Find.WindowStack.Add(deathMenu);
+                        deathMenu.windowRect.position = new Vector2((UI.screenWidth * Prefs.UIScale / 2f + 50f) / Prefs.UIScale - deathMenu.windowRect.width / 2f,
+                            (UI.screenHeight * Prefs.UIScale / 2f + 150f) / Prefs.UIScale);
+                        ctx.Setup($"Menu opened: rect {deathMenu.windowRect}"); // not translated
+                    }
+                }
+                yield return Play(3.5, keep);
+                if (looker != null)
+                {
+                    deathMenu?.Close(false);
+                    deathMenu = null;
+                    Prefs.UIScale = uiScale;
+                    Find.Selector.ClearSelection();
+                    looker.Destroy();
+                }
+                ctx.Setup($"Take {take}: the pirate died and dropped {Describe(dropped)}");
+                bool gunWhole = dropped.Any(t => t.def == autopistol), scrapDropped = dropped.Any(t => t.def == industrial);
+                if (take == "scrap") deathScrap = scrapDropped && !gunWhole;
+                else if (take == "delete") deathDeleted = !gunWhole && !scrapDropped;
+                else if (take == "disassemble") deathDisassembled = !gunWhole && !scrapDropped && dropped.Count > 0;
+                if (take == "unfamiliar")
+                {
+                    markPistol = dropped.FirstOrDefault(t => t.def == autopistol);
+                    pistolUnfamiliar = markPistol != null && Unfamiliar.IsUnfamiliar(markPistol);
+                    // Kept off the map until the last beat studies it, so no later shot's pawn picks it up.
+                    markPistol?.DeSpawn();
+                }
+                if (take == takes[takes.Length - 1].Item1) break;
+                foreach (var t in dropped.Where(t => t.Spawned)) t.Destroy();
+                foreach (var f in map.listerThings.ThingsInGroup(ThingRequestGroup.Filth).Where(f => markArea.Contains(f.Position)).ToList()) f.Destroy();
+                deathResurrected = ResurrectionUtility.TryResurrect(deathPirate);
+                if (deathResurrected) Arm(deathPirate, autopistol, QualityCategory.Normal);
+                ctx.Setup($"Developer removed the drops and blood and resurrected the pirate ({deathResurrected}) with a new autopistol");
+                if (!deathResurrected) break;
+            }
+            Mark("death-over");
+            Rules.weapons.outcome = savedWeaponOutcome;
+            Rules.whoHostile = savedWho;
+            Unfamiliar.ResetCache();
+            yield return Play(0.5, keep);
 
             // ----- Recycle -----
             var crafter = Colonist(new IntVec3(sx + 1, 0, sz + 3), WorkTypeDefOf.Crafting, SkillDefOf.Crafting, null);
@@ -490,14 +610,87 @@ public sealed class WorkshopClipsBatch : Batch
                 inspectShots++;
             }
             Find.Selector.ClearSelection();
+            holdSelection = true;
+
+            // ----- Study, scrap or gun: the same researcher studies industrial scrap, then the raider's unfamiliar autopistol -----
+            // Last, because it moves the colony on: study takes only scrap and gear of the colony's era and below, so the colony
+            // finishes Machining (industrial) and its prerequisites, and studies toward Gunsmithing, which the autopistol needs.
+            // Each take is cut a few seconds into the job, before it finishes: the GIF shows what is studied, not the points.
+            if (markPistol != null)
+            {
+                void Finish(ResearchProjectDef p)
+                {
+                    if (p.IsFinished) return;
+                    foreach (var pre in p.prerequisites ?? new List<ResearchProjectDef>()) Finish(pre);
+                    Find.ResearchManager.FinishProject(p, doCompletionDialog: false, doCompletionLetter: false);
+                }
+                Finish(Project("Machining"));
+                PickProject(Project("Gunsmithing"));
+                Rules.whoHostile = WhoRule.Mark;
+                EraReader.ResetColonyEraCache();
+                Unfamiliar.ResetCache();
+                // The neolithic scrap left beside the bench would show in the crop.
+                foreach (var t in map.listerThings.ThingsOfDef(neolithic).Where(t => t.Spawned && shopArea.Contains(t.Position)).ToList()) t.Destroy();
+                ctx.Setup($"Developer finished Machining and its prerequisites (colony era {EraReader.ColonyEra()}), set Gunsmithing as the current project and Hostile pawns to Mark unfamiliar");
+                var itemCell = new IntVec3(sx + 17, 0, sz + 3);
+                var studyStart = new IntVec3(sx + 11, 0, sz + 2);
+                var studier = Colonist(studyStart, WorkTypeDefOf.Research, SkillDefOf.Intellectual, null);
+                foreach (var take in new[] { "scrap", "gun" })
+                {
+                    Bill_Production bill;
+                    if (take == "scrap")
+                    {
+                        SpawnStack(map, industrial, 3, itemCell);
+                        bill = (Bill_Production)DefDatabase<RecipeDef>.GetNamed("LS_Study_Industrial").MakeNewBill();
+                    }
+                    else
+                    {
+                        GenSpawn.Spawn(markPistol, itemCell, map);
+                        pistolStudyable = Unfamiliar.IsUnfamiliar(markPistol);
+                        bill = (Bill_Production)DefDatabase<RecipeDef>.GetNamed("LS_StudyOriginal").MakeNewBill();
+                        bill.ingredientFilter.SetAllow(markPistol.def, true);
+                        // Back where the first take started, so both takes walk the same path.
+                        studier.DeSpawn();
+                        GenSpawn.Spawn(studier, studyStart, map);
+                    }
+                    bill.repeatMode = BillRepeatModeDefOf.RepeatCount;
+                    bill.repeatCount = 1;
+                    bill.ingredientSearchRadius = 8f;
+                    ((IBillGiver)bench).BillStack.AddBill(bill);
+                    ctx.Setup(take == "scrap" ? "Developer put 3 industrial scrap by the bench and added an industrial study bill"
+                        : $"Developer put the raider's {markPistol.LabelCap} (unfamiliar {pistolStudyable}) by the bench and added a study unfamiliar items bill with it ticked");
+                    Shot("study-" + take, bench.TrueCenter() + new Vector3(0f, 0f, -0.5f), StillZoom);
+                    bool working = false;
+                    for (int i = 0; i < 240 && !working; i++)
+                    {
+                        yield return Play(0.25, keep);
+                        working = studier.CurJob?.RecipeDef == bill.recipe && studier.Position == bench.InteractionCell;
+                    }
+                    if (working) Mark("study-" + take + "-work");
+                    if (take == "scrap") studyScrapWork = working; else studyGunWork = working;
+                    ctx.Setup($"Study {take}: {(working ? "the researcher started the job" : "the job did not start in 60 seconds")}");
+                    yield return Play(4.0, keep);
+                    // Stopped before it finishes; the job's ingredient goes with it.
+                    studier.jobs.StopAll();
+                    studier.carryTracker.DestroyCarriedThing();
+                    ((IBillGiver)bench).BillStack.Delete(bill);
+                    foreach (var t in map.listerThings.AllThings.Where(t => t.Spawned && (t.def == industrial || t == markPistol) && shopArea.Contains(t.Position)).ToList()) t.Destroy();
+                }
+                Gone(studier);
+            }
             Mark("end");
             // The recorder can lose the last seconds when the game quits.
             yield return Wait.Seconds(3.0);
         }
         finally
         {
+            deathMenu?.Close(false);
+            Prefs.UIScale = uiScale;
             config.sizeRange = range;
             Prefs.AdaptiveTrainingEnabled = tutor;
+            Rules.whoHostile = savedWho;
+            Settings.values.unfamiliarScope = savedScope;
+            Unfamiliar.ResetCache();
             Find.TickManager.CurTimeSpeed = TimeSpeed.Paused;
             string dir = RunDir();
             File.WriteAllText(Path.Combine(dir, "shots.json"),
@@ -511,8 +704,11 @@ public sealed class WorkshopClipsBatch : Batch
             .Observe("studied", studied).Observe("researchGain", progress1 - progress0).Observe("nothingOnGround", nothingOnGround)
             .Observe("downedWeaponInHand", weaponInHand).Observe("downedNothingFell", nothingFell).Observe("downedStayedDown", stayedDown).Observe("downedTabOpen", downedTabOpen)
             .Observe("gearTabOpen", gearTabOpen).Observe("stripped", stripped).Observe("dropShots", dropShots).Observe("inspectShots", inspectShots)
+            .Observe("deathScrap", deathScrap).Observe("deathResurrected", deathResurrected).Observe("deathDeleted", deathDeleted).Observe("deathDisassembled", deathDisassembled).Observe("pistolUnfamiliar", pistolUnfamiliar).Observe("menuReason", menuReason ?? "none")
+            .Observe("pistolStudyable", pistolStudyable).Observe("studyScrapWork", studyScrapWork).Observe("studyGunWork", studyGunWork)
             .Observe("marks", string.Join(", ", marks.Select(m => m.name)))
-            .Check(raidWeaponInHand && raidStripped && pirateScrapped && clubWhole && recycled && studied && progress1 > progress0 && nothingOnGround && gearTabOpen && weaponInHand && nothingFell && stayedDown && downedTabOpen && stripped && dropShots == 4 && inspectShots == 2,
-                "a beat did not happen on film: the downed raider's pack, raid scrap, whole club, recycle, study, nothing on the ground, the gear tab, strip, or a still");
+            .Check(raidWeaponInHand && raidStripped && pirateScrapped && clubWhole && recycled && studied && progress1 > progress0 && nothingOnGround && gearTabOpen && weaponInHand && nothingFell && stayedDown && downedTabOpen && stripped && dropShots == 4 && inspectShots == 2
+                && deathScrap && deathResurrected && deathDeleted && deathDisassembled && pistolUnfamiliar && menuReason != null && pistolStudyable && studyScrapWork && studyGunWork,
+                "a beat did not happen on film: the downed raider's pack, raid scrap, whole club, recycle, study, nothing on the ground, the gear tab, strip, a still, the scrap, unfamiliar, delete and disassemble deaths, the unfamiliar menu, or the scrap and gun study");
     }
 }

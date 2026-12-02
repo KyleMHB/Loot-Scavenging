@@ -3,7 +3,7 @@
     python tools/ls_test.py run lootscavenging-preview-story --seed 1 --record --frames 1 --quit-on-finish
     python tools/preview_story.py <run folder> [out folder]
 
-Writes story.png, aftermath.png, panels.png, split.png, before-after.png and before-after-sand.png (1280x720) to the out
+Writes story.png, aftermath.png, panels.png, split.png, before-after.png, before-after-sand.png and three-panel.png (1280x720) to the out
 folder, work/preview by default. One frame is taken from
 the middle of each shot's hold; layout.json gives each shot's camera and the cells the labels point at.
 """
@@ -315,13 +315,52 @@ def before_after(layout, shots, scene):
     return img
 
 
+def three_panel(layout, shots):
+    """The sand pirate three times: with his rifle and helmet, with scrap in their place, and with them whole under Mark
+    unfamiliar. An arrow leads into the outcomes and "or" sits between them; each outcome is named under its panel, since an
+    unfamiliar rifle looks like any rifle on the map."""
+    img = Image.new("RGBA", SIZE, (0, 0, 0, 255))
+    edges = [0, 427, 853, SIZE[0]]
+    centre_y, cell = 250, 135
+    for i, name in enumerate(("sand-gear", "sand-scrap", "unfamiliar")):
+        shot = next(s for s in layout["shots"] if s["name"] == name)
+        width = edges[i + 1] - edges[i]
+        scale = cell / (FRAME[1] / (2 * shot["zoom"]))
+        x0, y0 = FRAME[0] / 2 - (width / 2) / scale, FRAME[1] / 2 - centre_y / scale
+        box = [round(v) for v in (x0, y0, x0 + width / scale, y0 + SIZE[1] / scale)]
+        img.paste(shots[name].crop(box).resize((width, SIZE[1]), Image.LANCZOS), (edges[i], 0))
+    shade = Image.new("RGBA", SIZE, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(shade)
+    for y in range(420, SIZE[1]):
+        draw.line([(0, y), (SIZE[0], y)], fill=(18, 12, 6, int(210 * ((y - 420) / (SIZE[1] - 420)) ** 1.1)))
+    img.alpha_composite(shade)
+    line = Image.new("RGBA", SIZE, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(line)
+    for x in edges[1:3]:
+        for y in range(570):
+            a = 255 if y < 490 else int(255 * (570 - y) / 80)
+            draw.line([(x - 4, y), (x + 3, y)], fill=DARK[:3] + (a,))
+            draw.line([(x - 2, y), (x + 1, y)], fill=TITLE_CREAM[:3] + (a,))
+    img.alpha_composite(line)
+    block_arrow(img, (edges[1], centre_y), length=120, height=84)
+    lettering(img, "or", (edges[2], centre_y), 64, stroke=6, depth=5)
+    for i, caption in ((1, "scrap"), (2, "unfamiliar")):
+        lettering(img, caption, ((edges[i] + edges[i + 1]) / 2, 500), 50, fill=GOLD, stroke=5, depth=4)
+    size = 130
+    while font(True, size).getlength("loot scavenging") > 1110:
+        size -= 1
+    lettering(img, "Loot Scavenging", (SIZE[0] / 2, 636), size)
+    return img
+
+
 def main(run, out):
     layout = json.loads((run / "layout.json").read_text())
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         shots = frames(run, layout, Path(tmp))
         for name, img in (("story", story(layout, shots)), ("aftermath", aftermath(shots)), ("panels", panels(layout, shots)), ("split", split(layout, shots)),
-                          ("before-after", before_after(layout, shots, "pair")), ("before-after-sand", before_after(layout, shots, "sand"))):
+                          ("before-after", before_after(layout, shots, "pair")), ("before-after-sand", before_after(layout, shots, "sand")),
+                          ("three-panel", three_panel(layout, shots))):
             path = out / f"{name}.png"
             img.convert("RGB").save(path, optimize=True)
             print(f"{path} {path.stat().st_size:,} bytes")
