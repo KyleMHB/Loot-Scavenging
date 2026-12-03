@@ -103,6 +103,7 @@ Vanilla uses "study" for Anomaly's entity study. This mod's study is the same ac
 | tainted apparel | 死者衣物 | одежда с трупов | SpecialThingFilterDef `AllowDeadmansApparel.label` |
 | downed | 倒地 | обездвижен | Keyed `DownedLower` |
 | strip / stripped | 剥光 / 被剥光 | раздеть / раздет | Keyed `Strip`, `GoodwillChangedReason_PawnStripped` |
+| Harbinger tree / Harbinger trees | 厄兆噬树 | древо-предвестник / древа-предвестники | DefInjected `ThingDef/Plant_TreeHarbinger.label` (Anomaly), read 2026-12-03 |
 | arrest / arrested | 拘捕 / 被拘捕 | арестовать / арестован | Keyed `Arrest`, `TryToArrest` |
 | butcher / butchered | 屠宰 | разделать / разделка | RecipeDef `ButcherCorpseFlesh.label`; Keyed `Difficulty_ButcherYieldFactor_Label` |
 | storyteller | 故事叙述者 | рассказчик | Keyed `Storyteller` (Chinese 当前故事叙述者 = "current storyteller") |

@@ -165,6 +165,7 @@
 	<LootScavenging_NonHostilesKeepGearOn>非敌对派系的角色和野人：倒地者手持武器并保留随身物品，死者把所有东西留在尸体上。</LootScavenging_NonHostilesKeepGearOn>
 	<LootScavenging_NonHostilesKeepGearOff>倒地或死亡的非敌对角色或野人会像原版游戏那样丢下武器和随身物品，掉落的物品在掉落时遵循物品规则。</LootScavenging_NonHostilesKeepGearOff>
 	<LootScavenging_KeepGearExplain>这些勾选框决定装备落在哪里；下方「对象」各行决定其是否遵循物品规则。尸体被毁时，留在尸体上的装备会一并失去。只有勾选上方的选项，火化才会先剥光尸体。机械族等无法被剥光的角色仍会掉在地上。</LootScavenging_KeepGearExplain>
+	<LootScavenging_KeepGearExplainAnomaly>这些勾选框决定装备落在哪里；下方「对象」各行决定其是否遵循物品规则。尸体被毁时，留在尸体上的装备会一并失去。只有勾选上方对应的选项，火化和厄兆噬树才会先剥光尸体。机械族等无法被剥光的角色仍会掉在地上。</LootScavenging_KeepGearExplainAnomaly>
 	<LootScavenging_WhoApply>应用物品规则</LootScavenging_WhoApply>
 	<LootScavenging_WhoExclude>不受影响</LootScavenging_WhoExclude>
 	<LootScavenging_WhoMark>标记为陌生</LootScavenging_WhoMark>
@@ -199,4 +200,7 @@
 	<LootScavenging_CremationStripsCorpses>火化前剥光尸体</LootScavenging_CremationStripsCorpses>
 	<LootScavenging_CremationStripsCorpsesOn>火化清单会先剥光尸体。尸体上保留的装备掉在火化炉旁，并像屠宰清单那样遵循物品规则。</LootScavenging_CremationStripsCorpsesOn>
 	<LootScavenging_CremationStripsCorpsesOff>火化清单会把尸体连同身上的所有东西一起烧掉，与原版游戏相同。</LootScavenging_CremationStripsCorpsesOff>
+	<LootScavenging_HarbingerTreeStripsCorpses>为厄兆噬树剥光尸体</LootScavenging_HarbingerTreeStripsCorpses>
+	<LootScavenging_HarbingerTreeStripsCorpsesOn>厄兆噬树开始吞食尸体时会先剥光它。尸体上保留的装备掉在尸体旁，并像屠宰清单那样遵循物品规则。</LootScavenging_HarbingerTreeStripsCorpsesOn>
+	<LootScavenging_HarbingerTreeStripsCorpsesOff>厄兆噬树会把尸体连同身上的所有东西一起吞食，与原版游戏相同。</LootScavenging_HarbingerTreeStripsCorpsesOff>
 </LanguageData>

@@ -165,6 +165,7 @@
 	<LootScavenging_NonHostilesKeepGearOn>Персонажи невраждебных фракций и одичалые: обездвиженный сохраняет оружие в руках и инвентарь, убитый — всё на теле.</LootScavenging_NonHostilesKeepGearOn>
 	<LootScavenging_NonHostilesKeepGearOff>Обездвиженный или убитый невраждебный или одичалый персонаж роняет оружие и инвентарь, как в базовой игре, а выпавшее в момент выпадения подчиняется правилам для предметов.</LootScavenging_NonHostilesKeepGearOff>
 	<LootScavenging_KeepGearExplain>Эти флажки определяют, где окажется снаряжение; строки «Кого касается» ниже — подчиняется ли оно правилам для предметов. Снаряжение, оставленное на теле, теряется, если тело уничтожено. Кремация сначала раздевает труп, только если отмечен флажок выше. Механоиды и другие персонажи, которых нельзя раздеть, всё равно роняют вещи на землю.</LootScavenging_KeepGearExplain>
+	<LootScavenging_KeepGearExplainAnomaly>Эти флажки определяют, где окажется снаряжение; строки «Кого касается» ниже — подчиняется ли оно правилам для предметов. Снаряжение, оставленное на теле, теряется, если тело уничтожено. Кремация и древа-предвестники сначала раздевают труп, только если отмечен их флажок выше. Механоиды и другие персонажи, которых нельзя раздеть, всё равно роняют вещи на землю.</LootScavenging_KeepGearExplainAnomaly>
 	<LootScavenging_WhoApply>Применять правила для предметов</LootScavenging_WhoApply>
 	<LootScavenging_WhoExclude>Не трогать</LootScavenging_WhoExclude>
 	<LootScavenging_WhoMark>Помечать как незнакомое</LootScavenging_WhoMark>
@@ -199,4 +200,7 @@
 	<LootScavenging_CremationStripsCorpses>Раздевать трупы перед кремацией</LootScavenging_CremationStripsCorpses>
 	<LootScavenging_CremationStripsCorpsesOn>Задание кремации сначала раздевает труп. Сохранённое на нём снаряжение падает у крематория и подчиняется правилам для предметов, как при задании разделки.</LootScavenging_CremationStripsCorpsesOn>
 	<LootScavenging_CremationStripsCorpsesOff>Задание кремации сжигает труп вместе со всем, что на нём, как в базовой игре.</LootScavenging_CremationStripsCorpsesOff>
+	<LootScavenging_HarbingerTreeStripsCorpses>Раздевать трупы для древ-предвестников</LootScavenging_HarbingerTreeStripsCorpses>
+	<LootScavenging_HarbingerTreeStripsCorpsesOn>Древо-предвестник раздевает труп, когда начинает его поедать. Сохранённое на нём снаряжение падает рядом с трупом и подчиняется правилам для предметов, как при задании разделки.</LootScavenging_HarbingerTreeStripsCorpsesOn>
+	<LootScavenging_HarbingerTreeStripsCorpsesOff>Древо-предвестник поедает труп вместе со всем, что на нём, как в базовой игре.</LootScavenging_HarbingerTreeStripsCorpsesOff>
 </LanguageData>

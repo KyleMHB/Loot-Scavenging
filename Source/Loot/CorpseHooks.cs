@@ -135,6 +135,34 @@ internal static class ButcherIngredientsHook
         !recipe.autoStripCorpses && LootScavengingMod.Settings.values.cremationStripsCorpses;
 }
 
+// A Harbinger tree (Anomaly) eats a corpse one outer body part per bite and, at the last bite, destroys the corpse, which
+// destroys the gear kept on it. With "Strip corpses for Harbinger trees" on, the first bite strips the corpse inside the
+// butcher strip window, so the gear drops beside it and is judged as at a butcher strip. The tree eats only corpses and a
+// few organic items, so the dropped gear is safe. A corpse that is not flesh gives no nutrition and is never destroyed.
+[HarmonyPatch(typeof(CompHarbingerTreeConsumable), "TryConsume")]
+internal static class HarbingerTreeStripHook
+{
+    private static void Prefix(CompHarbingerTreeConsumable __instance)
+    {
+        if (!LootScavengingMod.Settings.values.harbingerTreeStripsCorpses || __instance.parent is not Corpse corpse
+            || corpse.Bugged || !corpse.InnerPawn.RaceProps.IsFlesh || !corpse.AnythingToStrip())
+            return;
+        ButcherIngredientsHook.Depth++;
+        try
+        {
+            corpse.Strip();
+        }
+        catch (Exception e)
+        {
+            Log.Error($"[Loot Scavenging] Stripping {corpse} for a Harbinger tree failed: {e}"); // not translated
+        }
+        finally
+        {
+            ButcherIngredientsHook.Depth--;
+        }
+    }
+}
+
 [HarmonyPatch(typeof(Pawn), nameof(Pawn.Strip))]
 internal static class ButcherStripHook
 {

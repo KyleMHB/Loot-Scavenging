@@ -71,7 +71,11 @@
   <LootScavenging_CremationStripsCorpses>Strip corpses before cremating</LootScavenging_CremationStripsCorpses>
   <LootScavenging_CremationStripsCorpsesOn>A cremation bill strips the corpse first. The gear kept on it drops by the crematorium and follows the item rules, as at a butcher bill.</LootScavenging_CremationStripsCorpsesOn>
   <LootScavenging_CremationStripsCorpsesOff>A cremation bill burns the corpse with everything on it, as in the base game.</LootScavenging_CremationStripsCorpsesOff>
+  <LootScavenging_HarbingerTreeStripsCorpses>Strip corpses for Harbinger trees</LootScavenging_HarbingerTreeStripsCorpses>
+  <LootScavenging_HarbingerTreeStripsCorpsesOn>A Harbinger tree strips a corpse when it starts eating it. The gear kept on it drops beside the corpse and follows the item rules, as at a butcher bill.</LootScavenging_HarbingerTreeStripsCorpsesOn>
+  <LootScavenging_HarbingerTreeStripsCorpsesOff>A Harbinger tree eats the corpse with everything on it, as in the base game.</LootScavenging_HarbingerTreeStripsCorpsesOff>
   <LootScavenging_KeepGearExplain>These boxes choose where gear lands; the Who rows below choose whether it follows the item rules. Gear kept on a body is lost if the body is destroyed. Cremation strips it first only with the box above ticked. Mechanoids and other pawns that cannot be stripped still drop on the ground.</LootScavenging_KeepGearExplain>
+  <LootScavenging_KeepGearExplainAnomaly>These boxes choose where gear lands; the Who rows below choose whether it follows the item rules. Gear kept on a body is lost if the body is destroyed. Cremation and Harbinger trees strip it first only with their boxes above ticked. Mechanoids and other pawns that cannot be stripped still drop on the ground.</LootScavenging_KeepGearExplainAnomaly>
   <!-- Settings page: who. Each row has an Apply and a Leave alone sentence; Mark uses WhoMarkExplain or WhoJoinMarkExplain. -->
   <LootScavenging_WhoApply>Apply item rules</LootScavenging_WhoApply>
   <LootScavenging_WhoExclude>Leave alone</LootScavenging_WhoExclude>

@@ -33,6 +33,10 @@ public sealed class SettingValues
     // first, so the gear drops and is judged as at a butcher bill's strip. Off burns it, as in 0.6.0 and the base game.
     public bool cremationStripsCorpses;
 
+    // On, a Harbinger tree strips a corpse at its first bite, so the gear drops beside it and is judged as at a butcher
+    // bill's strip. Off, the tree destroys the gear with the corpse at its last bite, as in the base game.
+    public bool harbingerTreeStripsCorpses;
+
     public UnfamiliarScope unfamiliarScope = UnfamiliarScope.AllOutOfReach;
 
     public RecycleOrStudy recycleOrStudy = RecycleOrStudy.OneOrTheOther;

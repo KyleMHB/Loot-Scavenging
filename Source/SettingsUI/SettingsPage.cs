@@ -186,7 +186,12 @@ internal sealed class SettingsPage
             "LootScavenging_NonHostilesKeepGearOn".Translate(), "LootScavenging_NonHostilesKeepGearOff".Translate(), SettingNames.NonHostilesKeepGear);
         Toggle(ls, "LootScavenging_CremationStripsCorpses".Translate(), ref v.cremationStripsCorpses,
             "LootScavenging_CremationStripsCorpsesOn".Translate(), "LootScavenging_CremationStripsCorpsesOff".Translate(), SettingNames.CremationStripsCorpses);
-        Explain(ls, "LootScavenging_KeepGearExplain".Translate());
+        if (ModsConfig.AnomalyActive)
+            Toggle(ls, "LootScavenging_HarbingerTreeStripsCorpses".Translate(), ref v.harbingerTreeStripsCorpses,
+                "LootScavenging_HarbingerTreeStripsCorpsesOn".Translate(), "LootScavenging_HarbingerTreeStripsCorpsesOff".Translate(),
+                SettingNames.HarbingerTreeStripsCorpses);
+        // Without Anomaly there is no Harbinger tree box to point at.
+        Explain(ls, (ModsConfig.AnomalyActive ? "LootScavenging_KeepGearExplainAnomaly" : "LootScavenging_KeepGearExplain").Translate());
     }
 
     // Who

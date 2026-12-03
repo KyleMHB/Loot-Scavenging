@@ -33,7 +33,7 @@ public sealed class MomentsBatch : Batch
         JoinPrisonerRules = P + "joiner-prisoner-setting", JoinProtected = P + "joiner-protected-never-marked", JoinFormer = P + "joiner-former-colonist-untouched",
         ColonistRescued = P + "colonist-downed-rescued-keeps-gear", ColonistKilled = P + "colonist-killed-keeps-gear", ColonistToggleOff = P + "colonist-gear-toggle-off",
         VisitorDropped = P + "visitor-drop-weapon-sorted", ColonyAnimal = P + "colony-animal-keeps-pack",
-        Cremation = P + "cremation-strip-setting";
+        Cremation = P + "cremation-strip-setting", HarbingerTree = P + "harbinger-tree-strip-setting";
 
     public override string Id => "lootscavenging-moments";
     public override int SegmentCount => 1;
@@ -79,6 +79,7 @@ public sealed class MomentsBatch : Batch
         new PlannedCase(OffMap, Levels.Mechanical, "a world pawn's death (no map, no corpse) logs no error"),
         new PlannedCase(Butcher, Levels.PlayerWorkflow, "a butcher bill strips a pirate's corpse and sorts its out-of-reach shirt into scrap; with the Hostile row set to Exclude the game's own butchering drops it whole"),
         new PlannedCase(Cremation, Levels.PlayerWorkflow, "a cremation bill burns a pirate's corpse with its kept out-of-reach revolver and shirt, and nothing is scrapped; with Strip corpses before cremating on, the corpse is stripped first and both become scrap"),
+        new PlannedCase(HarbingerTree, Levels.Mechanical, "with Anomaly (--mods dlcs): a Harbinger tree's first bite of a pirate's corpse leaves its kept out-of-reach revolver and shirt on the body; with Strip corpses for Harbinger trees on, the bite strips the corpse and both become scrap"),
         new PlannedCase(HomeOnly, Levels.Mechanical, "home-map-only leaves gear whole on an away map; off, it is scrapped there"),
         new PlannedCase(NoErrors, Levels.Mechanical, "no error naming the mod logged during the batch"),
     };
@@ -1615,6 +1616,73 @@ public sealed class MomentsBatch : Batch
                 c.Conclude();
             }
             bill.suspended = true;
+        }
+
+        // ---- Harbinger tree: its first bite strips the corpse with Strip corpses for Harbinger trees on (Anomaly only) -----
+        {
+            var c = ctx.Begin(HarbingerTree);
+            var treeDef = DefDatabase<ThingDef>.GetNamedSilentFail("Plant_TreeHarbinger");
+            if (!ModsConfig.AnomalyActive || treeDef == null)
+                c.EnvironmentUnavailable("Harbinger trees need Anomaly; run with --mods dlcs");
+            else
+            {
+                ModHarness.RestoreSettings();
+                // The sites are all used by now. A clear 10x10 of its own holds the tree's 3.9-cell reach at its lowest
+                // growth, so no other case's corpse lies in it.
+                var siteCell = Kit.Area(ctx, 10, 10).CenterCell;
+                var tree = (Plant)GenSpawn.Spawn(ThingMaker.MakeThing(treeDef), siteCell, map);
+                tree.Growth = 0.15f;
+                var shirtDef = Kit.Def("Apparel_CollarShirt");
+                var results = new List<(bool strip, bool bitten, bool kept, bool gunOn, bool shirtOn, bool anyOnGround, int scrap)>();
+                foreach (bool strip in new[] { false, true })
+                {
+                    // As in the cremation case: the hostiles box keeps the gear whole on the corpse at death, then the
+                    // rules scrap out-of-reach gear for whatever strips it.
+                    ModHarness.RestoreSettings();
+                    ModHarness.KeepGear(Settings.values, true, true, false);
+                    ModHarness.ApplyStyle(Rules, ModHarness.LootStyle.Off);
+                    Settings.values.harbingerTreeStripsCorpses = strip;
+                    var p = Spawn(ctx, Mercenary, Pirates, siteCell + new IntVec3(2, 0, 0));
+                    var gun = Arm(p, revolver, QualityCategory.Normal);
+                    var shirt = Dress(p, shirtDef, QualityCategory.Normal);
+                    p.Kill(null);
+                    var corpse = p.Corpse;
+                    var inner = corpse?.InnerPawn;
+                    bool kept = inner != null && inner.inventory.innerContainer.Contains(gun) && inner.apparel.Contains(shirt);
+                    Rules.weapons = CategoryRule.ScrapBeyondReach();
+                    Rules.apparel = CategoryRule.ScrapBeyondReach();
+                    c.Note($"Strip corpses for Harbinger trees {(strip ? "on" : "off")}; a pirate's corpse with a revolver in its pack and a collared shirt lies 2 cells from a Harbinger tree");
+                    int scrapBefore = AllScrap.Sum(d => Kit.CountOnMap(map, d));
+                    // A bite comes every 5000 ticks and leaves a digested missing part, or destroys a corpse with none left.
+                    bool Bitten() => corpse == null || corpse.Destroyed
+                        || corpse.InnerPawn.health.hediffSet.hediffs.Any(h => h is Hediff_MissingPart m && m.lastInjury == HediffDefOf.Digested);
+                    var done = Wait.Until(Bitten, 6000);
+                    yield return done;
+                    int scrap = AllScrap.Sum(d => Kit.CountOnMap(map, d)) - scrapBefore;
+                    bool gunOn = inner != null && inner.inventory.innerContainer.Contains(gun);
+                    bool shirtOn = inner != null && inner.apparel.Contains(shirt);
+                    results.Add((strip, !done.TimedOut, kept, gunOn, shirtOn, gun.Spawned || shirt.Spawned, scrap));
+                    c.Observe((strip ? "on" : "off") + ": keptAtDeath", kept).Observe(strip ? "on" : "off",
+                        $"bitten {!done.TimedOut}, revolver on corpse {gunOn}, shirt on corpse {shirtOn}, on ground {gun.Spawned || shirt.Spawned}, scrap {scrap}");
+                    if (gun.Spawned) gun.Destroy();
+                    if (shirt.Spawned) shirt.Destroy();
+                    if (corpse != null && !corpse.Destroyed) corpse.Destroy();
+                }
+                if (!tree.Destroyed) tree.Destroy();
+                if (results.Any(r => !r.bitten))
+                    c.WorkflowInconclusive("the Harbinger tree took no bite of a corpse within 6000 ticks",
+                        (results.All(r => r.kept), "the gear stayed on the corpse at death"), (tree.Growth > 0f, "the tree had grown"));
+                else
+                {
+                    var off = results[0];
+                    var on = results[1];
+                    c.Step(off.kept && off.gunOn && off.shirtOn && !off.anyOnGround && off.scrap == 0,
+                        "off: after the first bite the revolver and shirt are still on the corpse, where the last bite destroys them, and nothing is scrapped");
+                    c.Step(on.kept && !on.gunOn && !on.shirtOn && !on.anyOnGround && on.scrap > 0,
+                        $"on: the first bite strips the corpse and its revolver and shirt become {on.scrap} scrap");
+                    c.Conclude();
+                }
+            }
         }
 
         // ---- 01/10: home-map-only on an away map -------------------------------------------------------------------------

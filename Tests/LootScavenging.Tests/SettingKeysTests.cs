@@ -36,6 +36,7 @@ public class SettingKeysTests
             ["hostilesKeepGear"] = "hostilesKeepGear",
             ["nonHostilesKeepGear"] = "nonHostilesKeepGear",
             ["cremationStripsCorpses"] = "cremationStripsCorpses",
+            ["harbingerTreeStripsCorpses"] = "harbingerTreeStripsCorpses",
             ["scrapMarketValueNeolithic"] = "scrapMarketValueNeolithic",
             ["scrapMarketValueMedieval"] = "scrapMarketValueMedieval",
             ["scrapMarketValueIndustrial"] = "scrapMarketValueIndustrial",

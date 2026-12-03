@@ -18,7 +18,8 @@
        rules.whoPrisoners, rules.whoRecruitedPrisoners, rules.whoOtherJoiners, rules.homeMapOnly, rules.weapons,
        rules.apparel, rules.ammunition, rules.drugs, rules.medicine, rules.food, rules.other, rules.disassemblyYield,
        rules.disassemblyEfficiency, corpses.humanlike, corpses.animal, corpses.mechanoid, colonistsKeepGear,
-       hostilesKeepGear, nonHostilesKeepGear, cremationStripsCorpses, unfamiliarScope, recycleOrStudy, studyTechprintProjects,
+       hostilesKeepGear, nonHostilesKeepGear, cremationStripsCorpses, harbingerTreeStripsCorpses, unfamiliarScope, recycleOrStudy,
+       studyTechprintProjects,
        studyPointsNeolithic, studyPointsMedieval, studyPointsIndustrial, studyPointsSpacer, studyPointsUltra,
        studyPointsArchotech, scrapMarketValueNeolithic, scrapMarketValueMedieval, scrapMarketValueIndustrial,
        scrapMarketValueSpacer, scrapMarketValueUltra, scrapMarketValueArchotech.
@@ -142,6 +143,7 @@
       <hostilesKeepGear>true</hostilesKeepGear>
       <nonHostilesKeepGear>true</nonHostilesKeepGear>
       <cremationStripsCorpses>false</cremationStripsCorpses>
+      <harbingerTreeStripsCorpses>false</harbingerTreeStripsCorpses>
       <unfamiliarScope>AllOutOfReach</unfamiliarScope>
       <recycleOrStudy>OneOrTheOther</recycleOrStudy>
       <studyTechprintProjects>false</studyTechprintProjects>

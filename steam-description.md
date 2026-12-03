@@ -36,7 +36,7 @@ Or study it at a research bench, for 5 points a unit of neolithic scrap up to 25
 
 [img]https://raw.githubusercontent.com/KyleMHB/Loot-Scavenging/main/docs/images/workshop/loot-scavenging-on-body.gif[/img]
 
-A dead pawn keeps its gear until you strip or butcher the corpse, and a downed raider keeps their weapon. You can turn this off, have cremation strip the body first, or have corpses removed.
+A dead pawn keeps its gear until you strip or butcher the corpse, and a downed raider keeps their weapon. You can turn this off, have cremation or a Harbinger tree strip the body first, or have corpses removed.
 
 [h2]Requirements and compatibility[/h2]
 

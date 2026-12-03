@@ -2,6 +2,12 @@
 
 <!-- Agent read route: read only the newest relevant release; locate older versions by searching `^## ` headings. -->
 
+## Unreleased
+
+### Added
+
+- A "Strip corpses for Harbinger trees" setting, shown with Anomaly, off by default and in every preset. With it on, a Harbinger tree strips a corpse when it starts eating it, so gear kept on the body drops beside the corpse and follows the item rules as it would at a butcher. With it off, the tree destroys kept gear with the corpse. Modpacks can set and lock it as `harbingerTreeStripsCorpses`.
+
 ## 0.7.2 - 2026-12-02
 
 ### Fixed
