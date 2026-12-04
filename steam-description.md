@@ -3,7 +3,7 @@ Vanilla raids hand a tribal colony assault rifles long before it could make one.
 [img]https://raw.githubusercontent.com/KyleMHB/Loot-Scavenging/main/docs/images/workshop/loot-scavenging-scrap-or-unfamiliar.gif[/img]
 [img]https://raw.githubusercontent.com/KyleMHB/Loot-Scavenging/main/docs/images/workshop/loot-scavenging-delete-or-disassemble.gif[/img]
 
-[b]Mod version:[/b] 0.7.2
+[b]Mod version:[/b] 0.8.0
 [b]Game versions:[/b] RimWorld 1.6 and 1.7
 [b]Languages:[/b] English, 简体中文 (Simplified Chinese), Русский (Russian)
 

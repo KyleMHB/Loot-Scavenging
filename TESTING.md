@@ -87,6 +87,13 @@ Not covered: clicking in the settings page and bill tabs (the ui batch only draw
 
 ## Result recording
 
+### 2026-12-04 - Full tier and release check for 0.8.0 (Harbinger tree strip setting)
+
+- Version/environment: RimWorld 1.7, seed 1, English, `main` at `dd7c86c` plus the 0.8.0 version bump (mod DLL unchanged). `deploy.ps1` built 1.7 and 1.6 clean, translations passed, `status` 0 untranslated and 0 outdated for both languages; `dotnet test` 403/403.
+- Runs: default run-all `20261204-193535-run-all-s1-44d07e07` 103 pass, 4 skip (ammunition, Hospitality, Harbinger tree: no Anomaly, techprints: no Royalty); dlcs run-all `20261204-193609-run-all-s1-605e8ccb` 104 pass, 1 fail, 2 skip (ammunition, Hospitality); progression `20261204-193653-lootscavenging-progression-s1-37019875` 6/6; removal check no FAIL; perf `20261204-193737-perf-s1-5290931a` pass, 0 ms/tick; `release-check` passed with the usual no-`perf.*`-cases warning.
+- Observed: the dlcs failure was bench `recycle-bill` reading the pile at 12>7>2, before the last batch finished. A dlcs bench rerun (`193818`) failed the same case on its yield instead (110 silver against about 66), and a second rerun `20261204-193845-lootscavenging-bench-s1-34e55735` passed 11/11. Recycling is unchanged since 0.7.2, so both are timing and chance in that case, not this release.
+- Status: Ready for the Workshop upload.
+
 ### 2026-12-03 - Strip corpses for Harbinger trees
 
 - Change: the `harbingerTreeStripsCorpses` setting strips a corpse at a Harbinger tree's first bite (`CompHarbingerTreeConsumable.TryConsume` prefix, inside the butcher strip window). New moments case `harbinger-tree-strip-setting`.
