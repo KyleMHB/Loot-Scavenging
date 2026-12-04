@@ -1,7 +1,7 @@
 Vanilla raids hand a tribal colony assault rifles long before it could make one. With Loot Scavenging, gear beyond your research stays out of your colonists' hands until you research it. Raids still pay off in scrap, which you recycle into materials or study for research points.
 
-[img]https://raw.githubusercontent.com/KyleMHB/Loot-Scavenging/main/docs/images/workshop/loot-scavenging-scrap-or-unfamiliar.gif[/img]
-[img]https://raw.githubusercontent.com/KyleMHB/Loot-Scavenging/main/docs/images/workshop/loot-scavenging-delete-or-disassemble.gif[/img]
+[img]https://raw.githubusercontent.com/kylosu/Loot-Scavenging/main/docs/images/workshop/loot-scavenging-scrap-or-unfamiliar.gif[/img]
+[img]https://raw.githubusercontent.com/kylosu/Loot-Scavenging/main/docs/images/workshop/loot-scavenging-delete-or-disassemble.gif[/img]
 
 [b]Mod version:[/b] 0.8.0
 [b]Game versions:[/b] RimWorld 1.6 and 1.7
@@ -24,17 +24,17 @@ The rules run when a raider, visitor or other outside pawn dies, is stripped, is
 
 There are six scrap items, neolithic to archotech. Better gear gives more: a stone knife gives one unit, a charge rifle several. Scrap is worth almost nothing, so a stockpile won't raise your colony wealth.
 
-[img]https://raw.githubusercontent.com/KyleMHB/Loot-Scavenging/main/docs/images/workshop/loot-scavenging-recycle.gif[/img]
+[img]https://raw.githubusercontent.com/kylosu/Loot-Scavenging/main/docs/images/workshop/loot-scavenging-recycle.gif[/img]
 
 Recycle it at the crafting spot, smithy, machining table or fabrication bench. Each bench takes its own era and every era below it.
 
-[img]https://raw.githubusercontent.com/KyleMHB/Loot-Scavenging/main/docs/images/workshop/loot-scavenging-study-scrap-or-gun.gif[/img]
+[img]https://raw.githubusercontent.com/kylosu/Loot-Scavenging/main/docs/images/workshop/loot-scavenging-study-scrap-or-gun.gif[/img]
 
 Or study it at a research bench, for 5 points a unit of neolithic scrap up to 25 for archotech. Unfamiliar gear can be recycled or studied the same way.
 
 [h2]Loot stays on the body[/h2]
 
-[img]https://raw.githubusercontent.com/KyleMHB/Loot-Scavenging/main/docs/images/workshop/loot-scavenging-on-body.gif[/img]
+[img]https://raw.githubusercontent.com/kylosu/Loot-Scavenging/main/docs/images/workshop/loot-scavenging-on-body.gif[/img]
 
 A dead pawn keeps its gear until you strip or butcher the corpse, and a downed raider keeps their weapon. You can turn this off, have cremation or a Harbinger tree strip the body first, or have corpses removed.
 
@@ -57,6 +57,6 @@ Released under the GNU General Public License v3.0 (GPLv3). Commercial use is al
 
 [url=https://ko-fi.com/I7L525WMJ6][img]https://img.shields.io/badge/Support_me_on_Ko--fi-72a4f2?style=for-the-badge&logo=kofi&logoColor=white[/img][/url]
 [url=https://discord.gg/jSdyTbSYWQ][img]https://img.shields.io/badge/Discord-Join_the_server-5865F2?style=for-the-badge&logo=discord&logoColor=white[/img][/url]
-[url=https://github.com/KyleMHB/Loot-Scavenging][img]https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github&logoColor=white[/img][/url]
+[url=https://github.com/kylosu/Loot-Scavenging][img]https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github&logoColor=white[/img][/url]
 
 When you report a bug, please include your [b]Player.log[/b] file and your mod list.
